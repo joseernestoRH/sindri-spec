@@ -73,9 +73,9 @@ def load_chain(name: str, root: Optional[Path]) -> list[Profile]:
 
 
 def matches(condition: dict, base: Path) -> bool:
-    """Evaluate ``if_file`` / ``if_contains`` against files under ``base``."""
-    names = condition.get("if_file")
-    if names and not (base / names).exists():
+    """Evaluate ``if_file`` (a path or a glob such as *.sln) and ``if_contains``."""
+    name = condition.get("if_file")
+    if name and not (any(base.glob(name)) if "*" in name else (base / name).exists()):
         return False
     for name, needle in condition.get("if_contains", {}).items():
         target = safe_join(base, name)

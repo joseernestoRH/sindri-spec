@@ -3,7 +3,7 @@ detect:
   - if_file: package.json
 stack: {languages: [javascript]}
 commands:
-  build: &build
+  build:
     - {run: pnpm run build, if_file: pnpm-lock.yaml, if_contains: {package.json: '"build":'}}
     - {run: yarn build, if_file: yarn.lock, if_contains: {package.json: '"build":'}}
     - {run: npm run build, if_contains: {package.json: '"build":'}}

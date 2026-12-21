@@ -1,5 +1,8 @@
 description: .NET solutions
 detect:
+  - if_file: '*.sln'
+  - if_file: '*.slnx'
+  - if_file: '*.csproj'
   - if_file: global.json
   - if_file: Directory.Build.props
 stack: {languages: [csharp], frameworks: [dotnet]}

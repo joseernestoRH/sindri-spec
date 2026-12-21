@@ -1,7 +1,7 @@
 """
 Discovery Indexer — Zero-AI structural scan of an existing codebase.
 
-Outputs raw_index.json with:
+Outputs index.json with:
   - tech_stack  (languages, manifests, framework hints, confidence)
   - file_tree   (path, ext, lines, size_kb, type, dir)
   - imports     (from → import_str, capped at MAX_IMPORTS)
@@ -16,8 +16,6 @@ No external dependencies required.
 import os
 import sys
 import re
-import json
-import subprocess
 from pathlib import Path
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -35,23 +33,13 @@ EXCLUDE_DIRS = {
     ".idea", ".vscode", ".DS_Store",
 }
 
-# Language → (extensions, import_regex, root_depth)
-# root_depth: how many segments to keep for aggregation key
-#
-# Fase 1 §3.1 — Go ya NO usa `pattern`. Usa `extract_fn` (extract_go_imports)
-# que ancla la extracción al bloque `import (...)` o `import "..."`.
-# El regex anterior `r'"([\w./\-]+)"'` capturaba cualquier string entre
-# comillas (constantes, logs, headers HTTP) → ~60% de ruido medido en Gin.
 LANG_IMPORT_RULES = {
     "java": {
-        # Java requiere `;`. Permite wildcard (com.foo.*) y static imports.
         "extensions": {".java"},
         "pattern": re.compile(r"^import\s+(?:static\s+)?([\w.*]+)\s*;", re.MULTILINE),
         "root_depth": 3,
     },
     "kotlin": {
-        # Kotlin: import no requiere `;`. Permite wildcard y alias `as`.
-        # El lookahead \s*(?:;|$|\s+as\s) permite: fin de línea, ;, o ` as Alias`.
         "extensions": {".kt"},
         "pattern": re.compile(
             r"^import\s+(?:static\s+)?([\w.*]+)\s*(?:;|$|\s+as\s+\w+)",
@@ -60,8 +48,6 @@ LANG_IMPORT_RULES = {
         "root_depth": 3,
     },
     "scala": {
-        # Scala NO requiere `;` (como Kotlin). Mismo bug histórico: estaba en la
-        # regla java que exige `;` → capturaba 0 imports. Separado ahora.
         "extensions": {".scala"},
         "pattern": re.compile(
             r"^import\s+(?:static\s+)?([\w.*]+)\s*(?:;|$)",
@@ -86,8 +72,6 @@ LANG_IMPORT_RULES = {
     },
     "go": {
         "extensions": {".go"},
-        # Fase 1 §3.1: Go usa extract_fn (no pattern). El regex anterior
-        # capturaba cualquier string entre comillas como "import".
         "root_depth": 2,
         "extract_fn": "go",  # dispatch → extract_go_imports()
     },
@@ -198,54 +182,26 @@ def count_lines_fast(path: Path) -> int:
         return 0
 
 
-def rg_available() -> bool:
-    return subprocess.run(["which", "rg"], capture_output=True).returncode == 0
+# ── Go import extraction ───────────────────────────────────────
 
-
-# ── Go import extraction (Fase 1 §3.1) ───────────────────────────────────────
-#
-# Go tiene dos formas de import:
-#   1. Bloque:   import ( "fmt"; "github.com/acme/pkg" )
-#   2. Simple:   import "fmt"        o      import alias "github.com/acme/pkg"
-#
-# El regex anterior `r'"([\w./\-]+)"'` matcheaba CUALQUIER string entre
-# comillas → capturaba constantes, logs, headers HTTP como "imports".
-# Medición en Gin: ~63% de ruido.
-#
-# Este extractor ancla a los dos contextos válidos usando un escáner lineal
-# (Go no anida import blocks). Devuelve la lista de import strings (sin alias).
-
-# Bloque multi-línea: import ( ... )  — captura todo el contenido entre paréntesis
 _GO_IMPORT_BLOCK = re.compile(r"^\s*import\s*\(([^)]*)\)", re.MULTILINE | re.DOTALL)
-# Imports simples (fuera de bloque): import "x" o import alias "x"
 _GO_IMPORT_SINGLE = re.compile(r'^\s*import\s+(?:[\w.]+\s+)?"([^"]+)"', re.MULTILINE)
-# Dentro de un bloque, cada línea es:  "path"  o  alias "path"  (posiblemente con comentario)
 _GO_BLOCK_LINE = re.compile(r'"([^"]+)"')
 
 
 def extract_go_imports(content: str) -> list[str]:
-    """Extrae imports de Go ANCLADOS al contexto `import`.
-
-    No matchea strings sueltos fuera de import (constantes, logs, headers).
-    """
+    """Go import paths found in import statements, ignoring any other string."""
     found: list[str] = []
-    # Marcar las regiones ya consumidas por bloques para no doble-contar
-    # como imports simples.
     consumed: list[tuple[int, int]] = []
 
     for m in _GO_IMPORT_BLOCK.finditer(content):
-        block_body = m.group(1)
         for line in m.group(0).splitlines():
-            # Fase 1 §3.1 (revisión): ignorar comentarios // dentro del bloque.
-            # Antes, _GO_BLOCK_LINE capturaba strings en comentarios como
-            # `// "github.com/viejo"` o `// ver "docs/guia.md"`.
             code_part = line.split("//", 1)[0]
             for lm in _GO_BLOCK_LINE.finditer(code_part):
                 found.append(lm.group(1))
         consumed.append((m.start(), m.end()))
 
     for m in _GO_IMPORT_SINGLE.finditer(content):
-        # ¿Está dentro de un bloque ya procesado? (el regex de bloque tiene `(`)
         if any(s <= m.start() < e for s, e in consumed):
             continue
         found.append(m.group(1))
@@ -304,7 +260,6 @@ def scan(project_path: Path, verbose: bool = False) -> dict:
     file_tree = []
     for fp in all_files:
         if len(file_tree) >= MAX_FILE_TREE:
-            # Fase 1 §3.4: avisar del cap (antes silencioso → grafo sesgado sin saberlo)
             print(
                 f"  ⚠ WARNING: MAX_FILE_TREE={MAX_FILE_TREE} reached — "
                 f"file_tree truncated (graph may be biased).",
@@ -362,7 +317,6 @@ def scan(project_path: Path, verbose: bool = False) -> dict:
     for file_info in file_tree:
         if len(imports) >= MAX_IMPORTS:
             if not _warned_imports_cap:
-                # Fase 1 §3.4: avisar del cap (antes silencioso)
                 print(
                     f"  ⚠ WARNING: MAX_IMPORTS={MAX_IMPORTS} reached — "
                     f"imports truncated (graph may be biased, order depends on os.walk).",
@@ -378,7 +332,6 @@ def scan(project_path: Path, verbose: bool = False) -> dict:
         fp = project_path / file_info["path"]
         try:
             content = fp.read_text(encoding="utf-8", errors="ignore")
-            # Fase 1 §3.1: si la regla tiene extract_fn, usarla (Go); si no, regex.
             extract_fn_name = rule.get("extract_fn")
             if extract_fn_name == "go":
                 import_strings = extract_go_imports(content)
@@ -476,7 +429,7 @@ def scan(project_path: Path, verbose: bool = False) -> dict:
     return {
         "meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(),
-            "project_path": str(project_path),
+            "project_path": ".",
             "indexer_version": "2.0.0",
             "tech_stack": {
                 "languages": languages,
@@ -494,8 +447,6 @@ def scan(project_path: Path, verbose: bool = False) -> dict:
             "total_files": len(file_tree),
             "total_imports": len(imports),
             "total_modules": len(modules),
-            # Fase 1 §3.4: visibilidad de caps (antes silenciosos).
-            # saturated_imports=True → el grafo puede estar sesgado (MAX_IMPORTS cortó).
             "saturated_imports": len(imports) >= MAX_IMPORTS,
             "saturated_file_tree": len(file_tree) >= MAX_FILE_TREE,
             "max_imports_cap": MAX_IMPORTS,

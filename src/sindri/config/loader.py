@@ -73,8 +73,12 @@ def merge(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
 
 
 def _with_profiles(base: dict[str, Any], names: list[str], root: Path, where: Path) -> dict[str, Any]:
+    applied: set[str] = set()
     for name in names:
         for profile in load_chain(name, root):
+            if profile.name in applied:  # a shared parent must not undo a more specific profile
+                continue
+            applied.add(profile.name)
             base = merge(base, {**profile.config, "commands": pick_commands(profile, where)})
     return base
 

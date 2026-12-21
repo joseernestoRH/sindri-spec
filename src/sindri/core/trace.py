@@ -15,7 +15,7 @@ STAGES = ("specify", "plan", "tasks", "implement", "review", "deliver")
 _REQ = re.compile(r"\b(?:FR|NFR)-\d{3,}\b")
 _REQ_DEF = re.compile(r"(?m)^\s*[-*]\s+\*\*((?:FR|NFR)-\d{3,})\*\*")
 _TASK = re.compile(r"(?m)^\s*- \[[ xX]\] (T\d{3,})\b(.*)$")
-_SCENARIO = re.compile(r"\*\*Given\*\*.*\*\*When\*\*.*\*\*Then\*\*", re.IGNORECASE)
+_SCENARIO = re.compile(r"\*\*Given\*\*.*?\*\*When\*\*.*?\*\*Then\*\*", re.IGNORECASE | re.DOTALL)
 _CRITERION = re.compile(r"(?m)^\s*[-*]\s+\*\*SC-\d{3,}\*\*")
 _PLACEHOLDER = re.compile(r"\{\{[a-z_]+\}\}|\[(?:Brief title|initial state|specific capability"
                           r"|Measurable outcome|FILL IN)[^\]]*\]", re.IGNORECASE)
