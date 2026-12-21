@@ -1,0 +1,10 @@
+description: TypeScript projects
+extends: node
+detect:
+  - if_file: tsconfig.json
+stack: {languages: [typescript]}
+commands:
+  typecheck: npx --no-install tsc --noEmit
+rules:
+  - Keep strict mode on and avoid `any`; narrow `unknown` instead.
+  - Validate external data at runtime; types alone do not protect boundaries.

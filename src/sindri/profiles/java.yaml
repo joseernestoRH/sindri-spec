@@ -1,0 +1,24 @@
+description: Java with Maven or Gradle
+detect:
+  - if_file: pom.xml
+  - if_file: build.gradle
+  - if_file: build.gradle.kts
+stack: {languages: [java]}
+paths: {source: src/main, tests: src/test}
+commands:
+  build:
+    - {run: ./mvnw -B clean package -DskipTests, if_file: mvnw}
+    - {run: ./gradlew assemble, if_file: gradlew}
+    - {run: mvn -B clean package -DskipTests, if_file: pom.xml}
+    - {run: gradle assemble}
+  test:
+    - {run: ./mvnw -B test, if_file: mvnw}
+    - {run: ./gradlew test, if_file: gradlew}
+    - {run: mvn -B test, if_file: pom.xml}
+    - {run: gradle test}
+  lint:
+    - {run: ./mvnw -B checkstyle:check, if_file: mvnw, if_contains: {pom.xml: checkstyle}}
+    - {run: mvn -B checkstyle:check, if_contains: {pom.xml: checkstyle}}
+rules:
+  - Prefer constructor injection and immutable objects.
+  - Do not return null from public methods; use Optional or an explicit error.

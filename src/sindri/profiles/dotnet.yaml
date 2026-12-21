@@ -1,0 +1,13 @@
+description: .NET solutions
+detect:
+  - if_file: global.json
+  - if_file: Directory.Build.props
+stack: {languages: [csharp], frameworks: [dotnet]}
+commands:
+  build: dotnet build
+  test: dotnet test
+  lint: dotnet format --verify-no-changes
+  format: dotnet format
+rules:
+  - Keep nullable reference types enabled.
+  - Pass CancellationToken through asynchronous calls.

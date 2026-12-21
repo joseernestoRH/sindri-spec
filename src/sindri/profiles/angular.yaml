@@ -1,0 +1,9 @@
+description: Angular applications
+extends: typescript
+detect:
+  - if_file: angular.json
+stack: {frameworks: [angular]}
+paths: {tests: src}
+rules:
+  - Release subscriptions; prefer the async pipe or takeUntilDestroyed.
+  - Do not bypass the built-in sanitization.

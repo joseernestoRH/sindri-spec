@@ -1,0 +1,10 @@
+description: Java with Quarkus
+extends: java
+detect:
+  - if_contains: {pom.xml: io.quarkus}
+  - if_contains: {build.gradle: io.quarkus}
+  - if_contains: {build.gradle.kts: io.quarkus}
+stack: {frameworks: [quarkus]}
+rules:
+  - Do not block the event loop; mark blocking endpoints explicitly.
+  - Avoid runtime reflection that breaks native builds.

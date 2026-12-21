@@ -1,0 +1,17 @@
+description: Python projects
+detect:
+  - if_file: pyproject.toml
+  - if_file: requirements.txt
+  - if_file: setup.py
+stack: {languages: [python]}
+commands:
+  test:
+    - {run: uv run pytest, if_file: uv.lock}
+    - {run: poetry run pytest, if_file: poetry.lock}
+    - {run: python -m pytest}
+  lint:
+    - {run: uv run ruff check ., if_file: uv.lock, if_contains: {pyproject.toml: ruff}}
+    - {run: ruff check ., if_contains: {pyproject.toml: ruff}}
+rules:
+  - Add type annotations to public functions.
+  - Do not use mutable default arguments or bare except clauses.

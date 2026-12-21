@@ -1,0 +1,9 @@
+description: React applications
+extends: node
+detect:
+  - if_contains: {package.json: '"react":'}
+stack: {frameworks: [react]}
+rules:
+  - Keep components small and move data access to hooks or services.
+  - Use semantic HTML and keep every interaction reachable by keyboard.
+  - Test behavior the user can see, not implementation details.

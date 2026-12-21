@@ -1,0 +1,10 @@
+description: NestJS services
+extends: typescript
+detect:
+  - if_contains: {package.json: '"@nestjs/core":'}
+stack: {frameworks: [nestjs]}
+paths: {tests: [test, src]}
+rules:
+  - Keep controllers thin and put business rules in providers.
+  - Validate every DTO with a global ValidationPipe using whitelist.
+  - Protect routes with guards; do not check permissions in the client.

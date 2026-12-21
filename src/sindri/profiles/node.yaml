@@ -1,0 +1,20 @@
+description: JavaScript on Node.js (npm, pnpm or yarn)
+detect:
+  - if_file: package.json
+stack: {languages: [javascript]}
+commands:
+  build: &build
+    - {run: pnpm run build, if_file: pnpm-lock.yaml, if_contains: {package.json: '"build":'}}
+    - {run: yarn build, if_file: yarn.lock, if_contains: {package.json: '"build":'}}
+    - {run: npm run build, if_contains: {package.json: '"build":'}}
+  test:
+    - {run: pnpm test, if_file: pnpm-lock.yaml, if_contains: {package.json: '"test":'}}
+    - {run: yarn test, if_file: yarn.lock, if_contains: {package.json: '"test":'}}
+    - {run: npm test, if_contains: {package.json: '"test":'}}
+  lint:
+    - {run: pnpm run lint, if_file: pnpm-lock.yaml, if_contains: {package.json: '"lint":'}}
+    - {run: yarn lint, if_file: yarn.lock, if_contains: {package.json: '"lint":'}}
+    - {run: npm run lint, if_contains: {package.json: '"lint":'}}
+rules:
+  - Handle every rejected promise.
+  - Add a dependency only when the platform or the project does not cover the need.

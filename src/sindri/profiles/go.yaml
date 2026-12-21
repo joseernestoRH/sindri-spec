@@ -1,0 +1,17 @@
+description: Go modules
+detect:
+  - if_file: go.mod
+stack: {languages: [go]}
+paths: {source: ., tests: .}
+commands:
+  build: go build ./...
+  test: go test ./...
+  lint:
+    - {run: golangci-lint run, if_file: .golangci.yml}
+    - {run: golangci-lint run, if_file: .golangci.yaml}
+    - {run: go vet ./...}
+  format: gofmt -w .
+rules:
+  - Return errors with context and never ignore them.
+  - Pass context.Context as the first argument on I/O paths.
+  - Prefer table-driven tests.

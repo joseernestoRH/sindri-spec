@@ -1,0 +1,13 @@
+description: Next.js with TypeScript
+extends: react
+detect:
+  - if_contains: {package.json: '"next":'}
+stack: {languages: [typescript], frameworks: [nextjs]}
+paths: {source: [app, src], tests: [tests, src]}
+commands:
+  typecheck:
+    - {run: npx --no-install tsc --noEmit, if_file: tsconfig.json}
+rules:
+  - Use Server Components by default and Client Components only for interactivity.
+  - Never expose secrets through NEXT_PUBLIC_ variables.
+  - Authorize inside every Server Action and route handler.

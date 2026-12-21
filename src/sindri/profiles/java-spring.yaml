@@ -1,0 +1,11 @@
+description: Java with Spring Boot
+extends: java
+detect:
+  - if_contains: {pom.xml: spring-boot}
+  - if_contains: {build.gradle: org.springframework.boot}
+  - if_contains: {build.gradle.kts: org.springframework.boot}
+stack: {frameworks: [spring-boot]}
+rules:
+  - Keep controllers thin; business rules belong in services or the domain.
+  - Validate request DTOs with Jakarta Validation and never expose JPA entities.
+  - Use slice tests where possible and @SpringBootTest only for integration tests.
