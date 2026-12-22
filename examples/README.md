@@ -6,6 +6,7 @@
 | [`spring-boot-api`](spring-boot-api) | Java 21 con Spring Boot y Maven |
 | [`nextjs-app`](nextjs-app) | Next.js con TypeScript |
 | [`existing-cursor-rules`](existing-cursor-rules) | Un proyecto con reglas y comandos propios de Cursor |
+| [`adaptive`](adaptive) | ODD, SDD y escalamiento con el Fast Track |
 
 Copia uno fuera de este repositorio y pruébalo:
 

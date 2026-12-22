@@ -5,11 +5,13 @@ import argparse
 import contextlib
 import json
 import sys
-from typing import Any
+from typing import Any, Optional
 
 from sindri.commands.project import _dump
 from sindri.config import loader, profiles
-from sindri.core import changelog, context, features, git, routing, runner, templates, trace, workunits
+from sindri.core import (changelog, context, features, git, routing, runner, templates, trace,
+                         workflows, workunits)
+from sindri.core.workflows import record as workflow_record
 from sindri.core.paths import STATE_DIR, atomic_write, find_root, safe_join
 from sindri.errors import SindriError
 
@@ -154,8 +156,31 @@ def wu(args: argparse.Namespace) -> int:
 
 
 # --- verification ----------------------------------------------------------
+def _odd(config: loader.Config, feature: Optional[str]) -> Optional[dict[str, Any]]:
+    """An unfinished ODD workflow, unless the caller asked for a feature."""
+    if feature:
+        return None
+    workflow_id = workflow_record.selected(config)
+    if not workflow_id:
+        return None
+    data = workflows.load(config, workflow_id)
+    if data["strategy"] == "odd" and data["state"] != "escalated":
+        return workflows.reassess(config, data)
+    return None
+
+
 def check(args: argparse.Namespace) -> int:
     config = loader.load()
+    odd = _odd(config, args.feature)
+    if odd:
+        stage = {"specify": "approve", "plan": "approve", "tasks": "approve",
+                 "implement": "implement", "review": "review", "deliver": "deliver"}[args.stage]
+        problems = workflows.check(config, odd, stage)
+        _emit(args, {"workflow": odd["id"], "stage": args.stage, "ok": not problems,
+                     "errors": problems, "warnings": []},
+              "\n".join([f"{odd['id']}: stage {args.stage} {'passed' if not problems else 'failed'}",
+                         *[f"  error: {item}" for item in problems]]))
+        return 0 if not problems else 1
     report = trace.check(config, features.current(config, args.feature), args.stage)
     lines = [f"{report.feature}: stage {report.stage} {'passed' if report.ok else 'failed'}"]
     lines += [f"  error: {e}" for e in report.errors] + [f"  warning: {w}" for w in report.warnings]
@@ -166,6 +191,16 @@ def check(args: argparse.Namespace) -> int:
 
 def matrix(args: argparse.Namespace) -> int:
     config = loader.load()
+    odd = _odd(config, args.feature)
+    if odd:
+        rows = workflows.trace(odd)
+        lines = ["| Acceptance | Files | Validated | Reviewed |", "|---|---|---|---|"]
+        for row in rows:
+            lines.append(f"| {row['acceptance']} | {', '.join(row['files']) or '-'} | "
+                         f"{'yes' if row['validated'] else 'no'} | "
+                         f"{'yes' if row['reviewed'] else 'no'} |")
+        _emit(args, rows, "\n".join(lines))
+        return 0
     rows = trace.check(config, features.current(config, args.feature), "tasks").matrix
     lines = ["| Requirement | Tasks | Work Units | Files | Tests | Done |", "|---|---|---|---|---|---|"]
     for row in rows:
@@ -191,6 +226,14 @@ def validate(args: argparse.Namespace) -> int:
     if config.get("quality.require_tests") and not any(s.name == "test" for s in steps):
         raise SindriError("quality.require_tests is on, but no `test` command is defined.",
                           "Add commands.test to sindri.yaml.")
+    odd = _odd(config, args.feature)
+    if odd:
+        data = workflows.validate(config, odd, args.dry_run)
+        if args.dry_run:
+            return 0
+        passed = bool((data.get("validation") or {}).get("passed"))
+        print(f"\nValidation {'PASSED' if passed else 'FAILED'}")
+        return 0 if passed else 1
     try:
         feature = features.current(config, args.feature)
     except SindriError:
@@ -244,6 +287,12 @@ def show_context(args: argparse.Namespace) -> int:
 
 def status(args: argparse.Namespace) -> int:
     config = loader.load()
+    odd = _odd(config, args.feature)
+    if odd:
+        view = workflows.present(odd)
+        _emit(args, view, f"Workflow:  {view['id']}\nStrategy:  {view['strategy'].upper()}\n"
+                          f"State:     {view['state']}\nNext:      {view['next']}")
+        return 0
     feature = features.current(config, args.feature)
     data = workunits.load_optional(feature)
     stage = next((s for s in trace.STAGES if not trace.check(config, feature, s).ok), None)

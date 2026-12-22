@@ -4,6 +4,7 @@
 
 | Comando | Entrada | Resultado |
 |---|---|---|
+| `/sindri.run` | Requisito | Workflow `WF-001` y la estrategia elegida |
 | `/sindri.constitution` | Principios | `.sindri/constitution.md` |
 | `/sindri.specify` | Descripción de la feature | `spec.md`, `checklist.md` y la rama |
 | `/sindri.clarify` | Tema, opcional | Hasta 5 preguntas; actualiza `spec.md` |
@@ -46,6 +47,27 @@ solo permite perder los comentarios de `sindri.yaml`.
 | `sindri route "Descripción"` | Recomienda ODD, SDD o Factory sin ejecutar nada. Opciones: `--input` en lugar de la descripción, `--strategy`, `--json` |
 
 El formato de entrada, la política y el JSON están en [ROUTING.md](ROUTING.md).
+
+### Fast Track
+
+| Comando | Qué hace |
+|---|---|
+| `sindri start "Descripción"` | Crea un workflow y muestra la decisión. Opciones: `--input`, `--strategy`, `--resume`, `--json` |
+| `sindri workflow list` | Lista los workflows. Opción: `--json` |
+| `sindri workflow show` | Muestra el activo. Opciones: id, `--json` |
+| `sindri workflow resume` | Lo selecciona y dice el siguiente paso |
+| `sindri workflow scope` | En ODD: `--objective`, `--accept`, `--path`, `--waive-tests` |
+| `sindri workflow approve` | Registra la aprobación del alcance |
+| `sindri workflow authorize` | Autoriza implementar lo aprobado |
+| `sindri workflow validate` | Ejecuta los comandos del proyecto y guarda el resultado. Opción: `--dry-run` |
+| `sindri workflow review --status APPROVED` | Guarda la revisión |
+| `sindri workflow deliver` | Entrega si hay evidencia de cada control |
+| `sindri workflow escalate` | Pasa un ODD pausado a una feature SDD y conserva el trabajo |
+| `sindri workflow link --feature 001` | Une un workflow SDD con la feature creada por el flujo existente |
+| `sindri workflow check` | Comprueba el workflow. Opciones: `--stage`, `--json` |
+
+`sindri status`, `sindri check`, `sindri trace` y `sindri validate` usan el workflow ODD activo
+cuando no se indica `--feature`. El detalle está en [FAST_TRACK.md](FAST_TRACK.md).
 
 ### Features
 

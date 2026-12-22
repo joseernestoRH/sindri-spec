@@ -6,7 +6,7 @@ import sys
 from typing import Optional
 
 from sindri import __version__
-from sindri.commands import flow, project
+from sindri.commands import flow, project, workflow
 from sindri.core.changelog import CHANGE_TYPES
 from sindri.core.routing import STRATEGIES
 from sindri.core.templates import FEATURE_ARTIFACTS
@@ -48,6 +48,51 @@ def build_parser() -> argparse.ArgumentParser:
     add(top, "doctor", project.doctor, "Check the installation", "json")
     add(top, "update", project.update, "Update managed files to this version", "dry", "force")
     add(top, "uninstall", project.uninstall, "Remove managed files and keep yours", "dry")
+
+    p = add(top, "start", workflow.start, "Start a request: route it, then wait for approval", "json")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("request", nargs="?", help="one sentence; without an assessment the risks are unknown")
+    source.add_argument("--input", metavar="FILE",
+                        help="JSON assessment: a project-relative path, or - for standard input")
+    p.add_argument("--strategy", choices=STRATEGIES,
+                   help="select a strategy; rejected when the mandatory policy forbids it")
+    p.add_argument("--resume", nargs="?", const="", metavar="ID",
+                   help="show an existing workflow and the next step")
+
+    group = add(top, "workflow", None, "Inspect and advance a started workflow").add_subparsers(
+        dest="action", required=True, metavar="action")
+    add(group, "list", workflow.command, "List workflows", "json")
+    p = add(group, "show", workflow.command, "Show a workflow", "json")
+    p.add_argument("id", nargs="?")
+    p = add(group, "resume", workflow.command, "Select a workflow and show the next step", "json")
+    p.add_argument("id", nargs="?")
+    p = add(group, "scope", workflow.command, "Set the ODD objective, acceptance and files")
+    p.add_argument("id", nargs="?")
+    p.add_argument("--objective")
+    p.add_argument("--accept", action="append", help="acceptance criterion; repeatable")
+    p.add_argument("--path", action="append", help="allowed file; repeatable")
+    p.add_argument("--waive-tests", metavar="REASON", help="only for a documentation-only change")
+    for name, text in (("approve", "Record approval of the current ODD scope"),
+                       ("authorize", "Authorize implementation of an approved ODD scope"),
+                       ("escalate", "Pause kept; move an ODD workflow to a new SDD feature"),
+                       ("deliver", "Deliver an ODD workflow when every gate has evidence")):
+        add(group, name, workflow.command, text).add_argument("id", nargs="?")
+    p = add(group, "validate", workflow.command, "Run the project's checks and record the real result",
+            "dry")
+    p.add_argument("id", nargs="?")
+    p = add(group, "review", workflow.command, "Record the review of an ODD change")
+    p.add_argument("id", nargs="?")
+    p.add_argument("--status", required=True, choices=["APPROVED", "CHANGES"])
+    p.add_argument("--notes", default="")
+    p = add(group, "link", workflow.command, "Link an SDD workflow to a feature created by the existing flow")
+    p.add_argument("id", nargs="?")
+    p.add_argument("--feature", required=True)
+    p = add(group, "check", workflow.command, "Verify an ODD workflow, or the linked SDD feature", "json")
+    p.add_argument("id", nargs="?")
+    p.add_argument("--stage", choices=["assess", "approve", "implement", "validate", "review", "deliver",
+                                       *STAGES])
+    p = add(group, "trace", workflow.command, "Show ODD acceptance evidence or the SDD matrix", "json")
+    p.add_argument("id", nargs="?")
 
     p = add(top, "route", flow.route, "Recommend a strategy (ODD, SDD or Factory) without running it",
             "json")

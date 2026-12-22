@@ -54,6 +54,12 @@ evaluación → observación del repositorio → política obligatoria → clasi
 `core/routing/` separa cada paso. La política fija qué estrategias se permiten; el clasificador y la
 persona solo eligen entre ellas. Los detalles están en [ROUTING.md](ROUTING.md).
 
+## Fast Track
+
+`core/workflows/` guarda un registro por petición. ODD usa ese registro. SDD solo apunta al flujo
+de features y Work Units que ya existía. La aprobación es un hash del alcance, igual que en los
+Work Units. Ver [FAST_TRACK.md](FAST_TRACK.md).
+
 ## Instalación
 
 Para cada archivo, `core/installer.py` compara tres hashes: el del disco, el del manifiesto y el de la
