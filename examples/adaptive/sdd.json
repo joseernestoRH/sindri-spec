@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "request": "Add login with a password",
+  "type": "feature",
+  "complexity": "high",
+  "scope": "module",
+  "ambiguity": "low",
+  "paths": ["src/pricing/discount.py"],
+  "risks": {
+    "authentication": "yes",
+    "authorization": "no",
+    "secrets": "no",
+    "payments": "no",
+    "critical_data": "no",
+    "migrations": "no",
+    "public_contract": "no",
+    "infrastructure": "no"
+  },
+  "evidence": [{"source": "code", "detail": "there is no login module yet"}]
+}

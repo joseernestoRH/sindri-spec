@@ -4,7 +4,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `.cursor/commands/sindri.*.md` | Los comandos del chat |
+| `.cursor/commands/sindri.*.md` | Los comandos del chat, incluido `/sindri.run` |
 | `.cursor/rules/sindri-core.mdc` | El flujo de trabajo. Se aplica siempre |
 | `.cursor/rules/sindri-project.mdc` | Tu configuración, como instrucciones. Se aplica siempre |
 | `.cursor/rules/sindri-module-<nombre>.mdc` | Las reglas de un módulo. Solo se aplica en su carpeta |

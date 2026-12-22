@@ -346,7 +346,7 @@ def test_ac05_old_configuration_keeps_working(repo):
     assert loader.load(repo.root).get("adaptive") == {"preference": "auto", "sensitive_paths": []}
     repo.run("init")
     installed = repo.tree()
-    assert not any(b"adaptive" in content for content in installed.values())
+    assert "adaptive:" not in repo.read("sindri.yaml")
     repo.run("configure", "--set", "adaptive.preference=factory")
     changed = {k for k, v in repo.tree().items() if installed.get(k) != v}
     assert changed == {"sindri.yaml"}

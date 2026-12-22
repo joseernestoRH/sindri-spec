@@ -18,6 +18,7 @@ INTEGRATIONS: dict[str, Callable[["Config"], dict[str, str]]] = {"cursor": curso
 
 _GITIGNORE = """# Local state. Everything else in this directory should be committed.
 /current
+/current-workflow
 /backups/
 /discovery/*.json
 """

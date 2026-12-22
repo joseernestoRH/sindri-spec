@@ -1,0 +1,6 @@
+version: 1
+project:
+  name: adaptive
+profiles: [python]
+commands:
+  test: python3 -m unittest discover -s tests

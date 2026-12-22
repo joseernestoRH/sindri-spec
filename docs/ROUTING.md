@@ -5,9 +5,9 @@ archivos y no usa la red ni un modelo de IA.
 
 | Estrategia | Para qué | Hoy se continúa con |
 |---|---|---|
-| ODD (*Outcome-Driven Development*) | Cambios pequeños, claros y de bajo riesgo | `/sindri.refactor` |
+| ODD (*Outcome-Driven Development*) | Cambios pequeños, claros y de bajo riesgo | `/sindri.run` o `sindri start` |
 | SDD | Funcionalidades complejas, sensibles o con dudas. Es la opción por defecto | `/sindri.specify` |
-| Factory | Sistemas amplios o flujos predefinidos | `/sindri.specify`; su ejecución aún no existe |
+| Factory | Sistemas amplios o flujos predefinidos | No disponible todavía. Se puede continuar con SDD |
 
 ## Uso
 
@@ -110,5 +110,5 @@ Con la misma evaluación, configuración y archivos, el JSON es idéntico.
 - Sindri no comprueba que la evaluación sea cierta. Mira nombres y si existen, no el contenido.
 - Las palabras sensibles son una lista en inglés y español. Puede haber falsos positivos, que llevan a
   SDD, y omisiones. Agrega tus carpetas críticas a `adaptive.sensitive_paths`.
-- Los controles exigidos son parte de la recomendación. `sindri check` y `sindri validate` siguen
-  aplicando solo lo que indica `quality`.
+- `sindri route` solo recomienda. Para empezar el trabajo, usa [`/sindri.run`](FAST_TRACK.md).
+- En un workflow ODD, `sindri check` y `sindri validate` aplican los controles de esa decisión.

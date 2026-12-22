@@ -8,14 +8,19 @@ from typing import Optional
 from sindri.errors import SindriError
 
 
-def _git(root: Path, *args: str) -> Optional[str]:
+def output(root: Path, *args: str) -> Optional[str]:
     """Output of a git command, or None when git is missing or the command fails."""
     try:
         done = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
                               text=True, timeout=30, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return done.stdout.strip() if done.returncode == 0 else None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _git(root: Path, *args: str) -> Optional[str]:
+    text = output(root, *args)
+    return None if text is None else text.strip()
 
 
 def is_repo(root: Path) -> bool:

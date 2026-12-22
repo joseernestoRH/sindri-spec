@@ -1,6 +1,6 @@
 # Tutorial
 
-De cero a un pull request en 12 pasos. Los comandos de la CLI, `sindri`, van en la terminal y los
+De cero a un pull request. Los comandos de la CLI, `sindri`, van en la terminal y los
 `/sindri.*` en el chat de Cursor.
 
 ## 1. Instalar Sindri-Spec
@@ -86,7 +86,19 @@ En un proyecto grande conviene documentar antes lo que existe con `/sindri.disco
 
 Guarda en Git `sindri.yaml`, `.sindri/` y `.cursor/`, para que el equipo use lo mismo.
 
-## 5. Crear una especificación
+## 5. Empezar por el Fast Track
+
+Para el día a día:
+
+```text
+/sindri.run Corregir el redondeo del descuento
+```
+
+El agente evalúa el cambio y Sindri recomienda ODD o SDD. No se escribe código hasta que apruebes
+el alcance. El recorrido completo está en [FAST_TRACK.md](FAST_TRACK.md). El flujo SDD de los
+pasos siguientes sigue disponible con `/sindri.specify`.
+
+## 6. Crear una especificación
 
 ```text
 /sindri.specify Limitar cuánto puede transferir una cuenta por día
@@ -105,7 +117,7 @@ Comprueba que esté completa:
 sindri check --stage specify
 ```
 
-## 6. Generar el plan técnico
+## 7. Generar el plan técnico
 
 ```text
 /sindri.plan
@@ -114,7 +126,7 @@ sindri check --stage specify
 Revisa en `plan.md` las decisiones, los archivos afectados y los riesgos. Puedes dar preferencias:
 `/sindri.plan Sin dependencias nuevas`.
 
-## 7. Generar y aprobar las tareas
+## 8. Generar y aprobar las tareas
 
 ```text
 /sindri.tasks
@@ -130,7 +142,7 @@ sindri wu approve
 
 Si después cambia el alcance, la aprobación deja de valer y hay que repetirla.
 
-## 8. Implementar
+## 9. Implementar
 
 ```text
 /sindri.implement
@@ -143,7 +155,7 @@ uno: `/sindri.implement WU-002`. Para ver el avance:
 sindri status
 ```
 
-## 9. Ejecutar los tests
+## 10. Ejecutar los tests
 
 ```text
 /sindri.validate
@@ -158,7 +170,7 @@ sindri validate
 Ejecuta build, lint, tipos y tests, comprueba la trazabilidad y escribe `validation.md`. Termina con
 error si algo falla, así que también sirve en CI.
 
-## 10. Revisar el código
+## 11. Revisar el código
 
 ```text
 /sindri.review
@@ -170,7 +182,7 @@ de una persona.
 
 Si pide cambios, usa `/sindri.implement`, o `/sindri.amend` si cambia el alcance.
 
-## 11. Preparar el pull request
+## 12. Preparar el pull request
 
 ```text
 /sindri.deliver
@@ -185,7 +197,7 @@ sindri check
 
 Sin `--stage`, comprueba todas las etapas.
 
-## 12. Actualizar y resolver problemas
+## 13. Actualizar y resolver problemas
 
 Para actualizar, trae la versión nueva, reinstala y actualiza cada proyecto:
 

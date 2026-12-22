@@ -11,6 +11,7 @@ CASES = {
     "go-service": ("go", "go test ./..."),
     "nextjs-app": ("nextjs", "npm test"),
     "existing-cursor-rules": ("python", "python3 -m unittest discover -s tests"),
+    "adaptive": ("python", "python3 -m unittest discover -s tests"),
 }
 
 

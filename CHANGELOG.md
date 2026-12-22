@@ -12,6 +12,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Política de riesgo obligatoria: los cambios sensibles, ambiguos o de riesgo desconocido no pueden
   usar ODD, ni con `--strategy`.
 - Sección opcional `adaptive` en `sindri.yaml`: `preference` y `sensitive_paths`.
+- `/sindri.run` y `sindri start` abren un workflow: muestran la estrategia y esperan aprobación.
+- Fast Track ODD con un solo registro, controles reales y escalamiento a SDD si cambia el alcance.
+- `sindri run <comando>` no cambia.
 
 ## [0.1.0] - 2026-12-21
 
