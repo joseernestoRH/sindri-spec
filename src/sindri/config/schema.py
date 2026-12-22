@@ -43,6 +43,7 @@ DEFAULTS: dict[str, Any] = {
         "max_review_iterations": 5,
         "criteria": [],
     },
+    "adaptive": {"preference": "auto", "sensitive_paths": []},
     "modules": [],
     "integrations": {"cursor": {"enabled": True}},
 }
@@ -70,6 +71,14 @@ def _strings(value: Any) -> Optional[str]:
 
 def _path(value: Any) -> Optional[str]:
     return _string(value) or relative_problem(value)
+
+
+def _path_list(value: Any) -> Optional[str]:
+    return _strings(value) or next((p for p in map(_path, value) if p), None)
+
+
+def _preference(value: Any) -> Optional[str]:
+    return None if value in ("auto", "factory") else f"must be auto or factory, got {value!r}"
 
 
 def _paths(value: Any) -> Optional[str]:
@@ -121,6 +130,7 @@ SHAPE: dict[str, Any] = {
     "quality": {"require_tests": _boolean, "require_code_review": _boolean,
                 "require_acceptance_criteria": _boolean,
                 "max_review_iterations": _iterations, "criteria": _strings},
+    "adaptive": {"preference": _preference, "sensitive_paths": _path_list},
     "modules": "modules",
     "integrations": "integrations",
 }

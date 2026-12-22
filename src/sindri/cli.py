@@ -8,6 +8,7 @@ from typing import Optional
 from sindri import __version__
 from sindri.commands import flow, project
 from sindri.core.changelog import CHANGE_TYPES
+from sindri.core.routing import STRATEGIES
 from sindri.core.templates import FEATURE_ARTIFACTS
 from sindri.core.trace import STAGES
 from sindri.errors import SindriError
@@ -47,6 +48,15 @@ def build_parser() -> argparse.ArgumentParser:
     add(top, "doctor", project.doctor, "Check the installation", "json")
     add(top, "update", project.update, "Update managed files to this version", "dry", "force")
     add(top, "uninstall", project.uninstall, "Remove managed files and keep yours", "dry")
+
+    p = add(top, "route", flow.route, "Recommend a strategy (ODD, SDD or Factory) without running it",
+            "json")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("request", nargs="?", help="one sentence; without an assessment the risks are unknown")
+    source.add_argument("--input", metavar="FILE",
+                        help="JSON assessment: a project-relative path, or - for standard input")
+    p.add_argument("--strategy", choices=STRATEGIES,
+                   help="select a strategy; rejected when the mandatory policy forbids it")
 
     group = add(top, "feature", None, "Create and select features").add_subparsers(
         dest="action", required=True, metavar="action")

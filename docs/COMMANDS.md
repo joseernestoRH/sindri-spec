@@ -39,6 +39,14 @@ subcarpeta del proyecto. Las opciones `--json`, `--dry-run` y `--feature` están
 `--force` reemplaza archivos que editaste, después de copiarlos en `.sindri/backups/`. En `configure`
 solo permite perder los comentarios de `sindri.yaml`.
 
+### Estrategia
+
+| Comando | Qué hace |
+|---|---|
+| `sindri route "Descripción"` | Recomienda ODD, SDD o Factory sin ejecutar nada. Opciones: `--input` en lugar de la descripción, `--strategy`, `--json` |
+
+El formato de entrada, la política y el JSON están en [ROUTING.md](ROUTING.md).
+
 ### Features
 
 | Comando | Qué hace |
@@ -94,8 +102,8 @@ Admiten `--feature`; `list` y `next`, además, `--json`.
 | Código | Significado |
 |---|---|
 | 0 | Correcto |
-| 1 | La comprobación falló o no se pudo completar |
-| 2 | Configuración inválida o comando mal escrito |
+| 1 | La comprobación falló o no se pudo completar, o la política rechazó la estrategia elegida |
+| 2 | Configuración o evaluación inválida, o comando mal escrito |
 
 ## Artefactos de una feature
 

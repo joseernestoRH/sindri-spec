@@ -32,6 +32,7 @@ flowchart LR
 | La IA redacta y la CLI comprueba | Una comprobación determinista se puede repetir | Pedir al agente que se verifique solo |
 | Un único `work-units.json` | Una sola fuente de estado | Un archivo por unidad |
 | Aprobación ligada a un hash del alcance | Aprobar algo y ejecutar otra cosa se detecta | Un campo `approved: true` |
+| La política de riesgo no conoce al clasificador | Cambiar cómo se clasifica no puede relajar un control | Una sola puntuación con el riesgo como un factor más |
 | Prompts neutros | Se reutilizan con otros agentes | Prompts escritos solo para Cursor |
 
 ## Trazabilidad
@@ -43,6 +44,15 @@ FR-001 (spec.md) → T001 (tasks.md) → WU-001 (work-units.json) → archivos �
 `sindri check` falla si un requisito no tiene tarea, si una tarea no pertenece a un Work Unit, si algo
 apunta a un identificador que no existe o si falta un archivo. Comprueba que el test exista y que la
 suite pase; que ese test demuestre el requisito se valora en la revisión.
+
+## Elección de estrategia
+
+```text
+evaluación → observación del repositorio → política obligatoria → clasificador → elección manual → decisión
+```
+
+`core/routing/` separa cada paso. La política fija qué estrategias se permiten; el clasificador y la
+persona solo eligen entre ellas. Los detalles están en [ROUTING.md](ROUTING.md).
 
 ## Instalación
 

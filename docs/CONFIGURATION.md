@@ -44,6 +44,8 @@ valor reemplaza al del perfil, clave por clave.
 | `quality.require_acceptance_criteria` | `true` | Exigir escenarios Given/When/Then |
 | `quality.max_review_iterations` | `5` | Correcciones antes de pedir ayuda (1 a 20) |
 | `quality.criteria` | `[]` | Criterios de calidad propios |
+| `adaptive.preference` | `auto` | `factory` hace que `sindri route` la proponga cuando la política lo permite |
+| `adaptive.sensitive_paths` | `[]` | Archivos o carpetas que nunca pueden usar ODD |
 | `modules` | `[]` | Partes de un monorepo |
 | `integrations.cursor.enabled` | `true` | Instalar la integración con Cursor |
 
@@ -71,6 +73,20 @@ commands:
 
 > Los comandos se ejecutan con tus permisos. Antes de validar un repositorio que no conoces, revisa
 > `sindri.yaml` y `.sindri/profiles/`, igual que harías con un `Makefile`.
+
+## Estrategia adaptativa
+
+Es opcional y solo afecta a [`sindri route`](ROUTING.md):
+
+```yaml
+adaptive:
+  preference: auto
+  sensitive_paths:
+    - src/pricing
+    - config/production.yaml
+```
+
+Puede endurecer la política obligatoria, pero no relajarla.
 
 ## Monorepos
 

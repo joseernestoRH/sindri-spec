@@ -9,7 +9,7 @@ from typing import Any
 
 from sindri.commands.project import _dump
 from sindri.config import loader, profiles
-from sindri.core import changelog, context, features, git, runner, templates, trace, workunits
+from sindri.core import changelog, context, features, git, routing, runner, templates, trace, workunits
 from sindri.core.paths import STATE_DIR, atomic_write, find_root, safe_join
 from sindri.errors import SindriError
 
@@ -25,6 +25,49 @@ def _paths(config: loader.Config, feature: features.Feature) -> dict[str, Any]:
             "spec": str(feature.path("spec.md")),
             "existing": [n for n in names if feature.path(n).exists()],
             "missing": [n for n in names if not feature.path(n).exists()]}
+
+
+# --- routing ---------------------------------------------------------------
+def route(args: argparse.Namespace) -> int:
+    config = loader.load()
+    if args.input is None:
+        assessment = routing.from_text(args.request)
+    else:
+        assessment = routing.parse(_read_input(config, args.input))
+    decision = routing.route(config, assessment, args.strategy)
+    _emit(args, decision.to_dict(), _decision_text(decision))
+    if decision.rejected:
+        print(f"Error: the mandatory policy does not allow {args.strategy.upper()} for this change.",
+              file=sys.stderr)
+    return 1 if decision.rejected else 0
+
+
+def _read_input(config: loader.Config, name: str) -> str:
+    limit = routing.MAX_BYTES + 1  # enough for the parser to notice that there is too much
+    try:
+        if name == "-":
+            return sys.stdin.read(limit)
+        path = safe_join(config.root, name)
+        if not path.is_file():
+            raise SindriError(f"{name} is not a file.", "The path is relative to the project root.")
+        with path.open(encoding="utf-8") as handle:
+            return handle.read(limit)
+    except UnicodeDecodeError as exc:
+        raise SindriError("The assessment is not UTF-8 text.") from exc
+
+
+def _decision_text(decision: routing.Decision) -> str:
+    lines = [f"Strategy:   {decision.strategy.upper()} (recommendation; nothing was executed)",
+             f"Confidence: {decision.confidence} (heuristic, not a probability)"]
+    if decision.strategy != decision.recommended:
+        lines.insert(1, f"Sindri recommended {decision.recommended.upper()}")
+    sections = (("Reasons", [r.message for r in decision.reasons]),
+                ("Evidence", [f"[{e['origin']}: {e['source']}] {e['detail']}" for e in decision.evidence]),
+                ("Uncertainty", [f"{u['field']}: {u['message']}" for u in decision.uncertainty]),
+                ("Required controls", [c.message for c in decision.required_controls]))
+    for title, items in sections:
+        lines += ["", f"{title}:", *[f"  - {i}" for i in items or ["none"]]]
+    return "\n".join([*lines, "", f"Next: {decision.next_step}"])
 
 
 # --- feature ---------------------------------------------------------------
