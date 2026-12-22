@@ -32,7 +32,7 @@ version = { attr = "sindri.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-sindri = ["profiles/*.yaml", "templates/*", "prompts/commands/*.md", "prompts/guides/*.md", "integrations/cursor/rules/*.mdc"]
+sindri = ["profiles/*.yaml", "templates/*", "prompts/commands/*.md", "prompts/guides/*.md", "integrations/cursor/rules/*.mdc", "benchmarks/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

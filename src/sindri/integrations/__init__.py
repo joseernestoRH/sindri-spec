@@ -21,6 +21,7 @@ _GITIGNORE = """# Local state. Everything else in this directory should be commi
 /current-workflow
 /backups/
 /discovery/*.json
+/metrics/
 """
 
 

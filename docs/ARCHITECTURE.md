@@ -60,6 +60,11 @@ persona solo eligen entre ellas. Los detalles están en [ROUTING.md](ROUTING.md)
 de features y Work Units que ya existía. La aprobación es un hash del alcance, igual que en los
 Work Units. Ver [FAST_TRACK.md](FAST_TRACK.md).
 
+## Contexto acotado
+
+`sindri context` conserva la salida anterior. `--bundle` reutiliza esas reglas y agrega solo los
+archivos del alcance, dentro de un presupuesto. Ver [CONTEXT.md](CONTEXT.md).
+
 ## Instalación
 
 Para cada archivo, `core/installer.py` compara tres hashes: el del disco, el del manifiesto y el de la
