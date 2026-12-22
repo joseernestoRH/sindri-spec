@@ -7,7 +7,7 @@ from typing import Any, Optional
 import yaml
 
 from sindri.config.schema import NAME_RE
-from sindri.core.paths import STATE_DIR, relative_problem
+from sindri.core.paths import STATE_DIR, relative_problem, safe_join
 from sindri.core.routing.assessment import fingerprint
 from sindri.errors import SindriError
 
@@ -28,7 +28,9 @@ def files(root: Optional[Path]) -> dict[str, Path]:
     found = {path.stem: path for path in sorted(BUILTIN.glob("*.yaml"))}
     if root:
         custom = root / STATE_DIR / "workflows"
-        found.update({path.stem: path for path in sorted(custom.glob("*.yaml"))})
+        if custom.is_dir():
+            for path in sorted(custom.glob("*.yaml")):
+                found[path.stem] = safe_join(root, f"{STATE_DIR}/workflows/{path.name}")
     return found
 
 
@@ -37,6 +39,8 @@ def names(root: Optional[Path]) -> list[str]:
 
 
 def load(name: str, root: Optional[Path]) -> dict[str, Any]:
+    if not NAME_RE.match(name or ""):
+        raise SindriError(f"Unknown workflow '{name}'.", "Use a preset id such as factory.")
     path = files(root).get(name)
     if path is None:
         known = ", ".join(files(root)) or "none"

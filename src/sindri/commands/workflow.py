@@ -36,9 +36,16 @@ def preset(args: argparse.Namespace) -> int:
     except SindriError:
         root = None
     if args.action == "list":
-        rows = [presets.load(name, root) for name in presets.names(root)]
+        rows, errors = [], []
+        for name in presets.names(root):
+            try:
+                rows.append(presets.load(name, root))
+            except SindriError as exc:
+                errors.append(str(exc))
         text = "\n".join(f"{item['id']}  {item['strategy']}  {item['description']}" for item in rows)
         _emit(args, rows, text or "There are no workflow presets.")
+        if errors:
+            raise SindriError("Some workflow presets are invalid:\n" + "\n".join(errors))
         return 0
     item = presets.load(args.id, root)
     _emit(args, item, _preset_text(item))

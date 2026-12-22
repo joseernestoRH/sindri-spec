@@ -172,6 +172,82 @@ def test_ac06_legacy_config_and_packaged_presets(repo):
     assert (repo.root / "specs").is_dir()
 
 
+def test_configured_factory_preset_does_not_replace_an_odd_decision(repo):
+    odd = {
+        **SENSITIVE,
+        "request": "Round the discount",
+        "type": "bugfix",
+        "complexity": "low",
+        "scope": "local",
+        "risks": {name: "no" for name in SENSITIVE["risks"]},
+        "evidence": [{"source": "code", "detail": "app.py returns the raw value"}],
+    }
+    repo.write("odd.json", json.dumps(odd))
+    repo.write("sindri.yaml", "version: 1\ncommands:\n  test: python3 -c 'print(1)'\n"
+               "adaptive:\n  workflow: team\n")
+    shown = repo.json("start", "--input", "odd.json")
+    assert shown["strategy"] == "odd" and shown["preset"]["id"] == "quick"
+    repo.run("start", "--input", "odd.json", "--strategy", "odd")
+
+
+def test_escalation_keeps_the_sdd_feature_and_structured_preset(repo):
+    odd = {
+        **SENSITIVE,
+        "request": "Round the discount",
+        "type": "bugfix",
+        "complexity": "low",
+        "scope": "local",
+        "risks": {name: "no" for name in SENSITIVE["risks"]},
+        "evidence": [{"source": "code", "detail": "app.py returns the raw value"}],
+    }
+    repo.write("odd.json", json.dumps(odd))
+    repo.run("start", "--input", "odd.json")
+    repo.run("workflow", "scope", "--accept", "Rounded down")
+    repo.run("workflow", "approve")
+    repo.run("workflow", "authorize")
+    repo.write("src/other.py", "Y = 2\n")
+    repo.run("workflow", "check", code=1)
+    repo.run("workflow", "escalate")
+    shown = repo.json("workflow", "show")
+    assert shown["strategy"] == "sdd" and shown["state"] == "escalated"
+    assert shown["preset"]["id"] == "structured"
+    assert "SDD flow" in shown["next"] and shown["feature"]
+    assert len(list((repo.root / "specs").iterdir())) == 1
+    repo.run("workflow", "check", code=1)
+    assert "approval:" not in repo.run("workflow", "check", code=1)
+
+
+def test_custom_preset_symlink_cannot_leave_the_project(repo, tmp_path):
+    outside = tmp_path / "secret.yaml"
+    outside.write_text(TEAM.replace("id: team", "id: leak"), encoding="utf-8")
+    folder = repo.root / ".sindri/workflows"
+    folder.mkdir(parents=True)
+    (folder / "leak.yaml").symlink_to(outside)
+    repo.run("preset", "show", "leak", code=1)
+    assert "symlink" in repo.err or "Unsafe path" in repo.err
+
+
+def test_failed_factory_validation_blocks_delivery(repo):
+    repo.write("sindri.yaml", "version: 1\ncommands:\n  test: python3 -c 'raise SystemExit(2)'\n")
+    repo.run("start", "--input", "factory.json")
+    repo.run("workflow", "approve")
+    feature = json.loads(repo.read(".sindri/workflows/WF-001/change.json"))["feature"]
+    repo.write(f"specs/{feature}/spec.md",
+               "# Spec\n1. **Given** a **When** b **Then** c\n- **FR-001**: MUST list\n- **SC-001**: works\n")
+    repo.write(f"specs/{feature}/plan.md", "# Plan\nUse a module.\n")
+    repo.write(f"specs/{feature}/milestone.md", "# Milestones\n- [x] M1: done\n")
+    repo.write(f"specs/{feature}/tasks.md", "- [x] T001 [US1] List in src/app.py (FR-001)\n")
+    repo.write("tests/test_app.py", "def test_ok():\n    assert True\n")
+    repo.write(f"specs/{feature}/work-units.json", json.dumps({"work_units": [{
+        "id": "WU-001", "title": "List", "tasks": ["T001"], "requirements": ["FR-001"],
+        "files": [{"path": "src/app.py", "action": "modify"}],
+        "acceptance": ["lists"], "tests": ["tests/test_app.py"], "status": "done"}]}))
+    repo.run("wu", "approve")
+    repo.run("workflow", "validate", code=1)
+    report = repo.run("workflow", "deliver", code=1)
+    assert "validation" in report or "validation" in repo.err
+
+
 def test_examples_are_selectable():
     for name in ("factory-small", "factory-monorepo", "factory-modules"):
         assert (ROOT / "examples" / name / "sindri.yaml").is_file()

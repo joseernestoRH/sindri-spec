@@ -23,6 +23,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Factory reutiliza la feature SDD, los Work Units y la trazabilidad. Reanudar no duplica artefactos
   y no hace commit, push, merge ni despliegue.
 
+### Fixed
+
+- `adaptive.workflow` ya no sustituye la estrategia decidida. Un preset de Factory configurado no
+  impide ODD cuando la política lo permite.
+- El escalamiento de ODD a SDD vuelve a continuar en la feature existente, con el preset
+  `structured`.
+- Un preset personalizado no puede leer un YAML fuera del proyecto a través de un enlace simbólico.
+
 ## [0.1.0] - 2026-12-21
 
 Primera versión independiente.

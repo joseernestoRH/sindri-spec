@@ -23,7 +23,8 @@ sindri start --input evaluacion.json --strategy sdd --workflow structured
 ```
 
 Una elección explícita se rechaza si la política de riesgo no la permite. ODD sigue prohibido en
-un cambio sensible.
+un cambio sensible. `adaptive.workflow` solo se aplica cuando su estrategia coincide con la
+decisión ya aceptada. `--workflow` sí puede elegir otra estrategia permitida.
 
 ## Configuración
 
@@ -90,7 +91,8 @@ preset. Si el YAML o el alcance cambian, hay que aprobar otra vez.
 `milestone.md` o `tasks.md` solo si todavía no existen. Reanudar con `sindri start --resume`
 usa el mismo `WF-00N` y la misma feature.
 
-5. La entrega se bloquea si falta una dependencia, si un test falló o si `sindri check` no pasa.
+5. La entrega se bloquea si falta una dependencia, si un test falló o si `sindri workflow check`
+no pasa. `sindri workflow deliver` exige también `delivery.md`, igual que el flujo SDD.
 Una etapa desconocida, un YAML inválido o un intento de ejecución arbitraria se rechazan al cargar
 el preset.
 
