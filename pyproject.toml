@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "sindri-spec"
 description = "Spec-Driven Agentic Development Framework"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
 keywords = ["spec-driven-development", "ai", "cursor", "cli"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -23,9 +24,6 @@ dev = ["pytest>=7", "build"]
 
 [project.scripts]
 sindri = "sindri.cli:main"
-
-[tool.setuptools]
-license-files = ["LICENSE", "NOTICE"]
 
 [tool.setuptools.dynamic]
 version = { attr = "sindri.__version__" }

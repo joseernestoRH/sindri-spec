@@ -6,6 +6,7 @@
 git clone <URL-del-repositorio> sindri-spec
 cd sindri-spec
 python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
 ```
