@@ -111,6 +111,7 @@ sigue el [tutorial](docs/GETTING_STARTED.md).
 | `sindri update`, `sindri uninstall` | Actualizar o quitar la integración |
 | `sindri route` | Recomendar una estrategia según el tamaño y el riesgo |
 | `sindri start`, `sindri workflow` | Empezar, aprobar, validar y reanudar un workflow |
+| `sindri context --bundle`, `sindri benchmark` | Acotar el contexto y comparar estimaciones |
 | `sindri status`, `sindri check`, `sindri trace` | Ver el avance y verificar |
 | `sindri validate` | Ejecutar build, lint, tipos, tests y trazabilidad |
 
@@ -139,6 +140,7 @@ tests/            pruebas
 - [Comandos](docs/COMMANDS.md) e [integración con Cursor](docs/CURSOR_INTEGRATION.md)
 - [Elegir una estrategia](docs/ROUTING.md)
 - [Fast Track](docs/FAST_TRACK.md)
+- [Presupuesto de contexto](docs/CONTEXT.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Solución de problemas](docs/TROUBLESHOOTING.md)
 - [Migración desde Spec-Kitty](docs/MIGRATION_FROM_SPEC_KITTY.md)

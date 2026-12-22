@@ -113,6 +113,8 @@ Admiten `--feature`; `list` y `next`, además, `--json`.
 | Comando | Qué hace |
 |---|---|
 | `sindri context` | Muestra reglas y constitución para el agente. Opciones: `--module`, `--file` |
+| `sindri context --bundle --path src/a.py` | Arma un contexto acotado. Opciones: `--max-tokens`, `--max-bytes`, `--max-files`, `--actual-tokens`, `--json` |
+| `sindri benchmark` | Compara estimaciones de contexto SDD y adaptativo. Opción: `--json` |
 | `sindri discover [carpeta]` | Indexa el código en `.sindri/discovery/`. Opción: `--json` |
 | `sindri changelog add Added "Resumen"` | Registra un cambio. Opción: `--feature` |
 | `sindri changelog show` | Muestra el changelog |

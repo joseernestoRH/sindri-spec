@@ -15,6 +15,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - `/sindri.run` y `sindri start` abren un workflow: muestran la estrategia y esperan aprobación.
 - Fast Track ODD con un solo registro, controles reales y escalamiento a SDD si cambia el alcance.
 - `sindri run <comando>` no cambia.
+- `sindri context --bundle` arma un contexto acotado y falla si los controles obligatorios no caben.
+- Métricas locales opcionales, apagadas por defecto, que distinguen tokens estimados de tokens reales.
+- `sindri benchmark` compara el contexto SDD y el adaptativo con estimaciones, no con consumo de Cursor.
 
 ## [0.1.0] - 2026-12-21
 

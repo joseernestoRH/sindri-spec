@@ -44,6 +44,8 @@ DEFAULTS: dict[str, Any] = {
         "criteria": [],
     },
     "adaptive": {"preference": "auto", "sensitive_paths": []},
+    "context": {"max_tokens": 4000, "max_bytes": 65536, "max_files": 20, "snippet_lines": 40},
+    "metrics": {"enabled": False},
     "modules": [],
     "integrations": {"cursor": {"enabled": True}},
 }
@@ -79,6 +81,11 @@ def _path_list(value: Any) -> Optional[str]:
 
 def _preference(value: Any) -> Optional[str]:
     return None if value in ("auto", "factory") else f"must be auto or factory, got {value!r}"
+
+
+def _positive(value: Any) -> Optional[str]:
+    ok = isinstance(value, int) and not isinstance(value, bool) and value >= 1
+    return None if ok else "must be a positive whole number"
 
 
 def _paths(value: Any) -> Optional[str]:
@@ -131,6 +138,9 @@ SHAPE: dict[str, Any] = {
                 "require_acceptance_criteria": _boolean,
                 "max_review_iterations": _iterations, "criteria": _strings},
     "adaptive": {"preference": _preference, "sensitive_paths": _path_list},
+    "context": {"max_tokens": _positive, "max_bytes": _positive, "max_files": _positive,
+                "snippet_lines": _positive},
+    "metrics": {"enabled": _boolean},
     "modules": "modules",
     "integrations": "integrations",
 }

@@ -46,6 +46,11 @@ valor reemplaza al del perfil, clave por clave.
 | `quality.criteria` | `[]` | Criterios de calidad propios |
 | `adaptive.preference` | `auto` | `factory` hace que `sindri route` la proponga cuando la política lo permite |
 | `adaptive.sensitive_paths` | `[]` | Archivos o carpetas que nunca pueden usar ODD |
+| `context.max_tokens` | `4000` | Tope estimado del paquete de `sindri context --bundle` |
+| `context.max_bytes` | `65536` | Tope de bytes del paquete |
+| `context.max_files` | `20` | Tope de archivos del paquete, sin contar las reglas |
+| `context.snippet_lines` | `40` | Líneas máximas por archivo |
+| `metrics.enabled` | `false` | Guardar resúmenes locales. Apagado no escribe nada |
 | `modules` | `[]` | Partes de un monorepo |
 | `integrations.cursor.enabled` | `true` | Instalar la integración con Cursor |
 

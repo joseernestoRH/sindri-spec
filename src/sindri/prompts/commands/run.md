@@ -2,7 +2,8 @@
 
 The text after the command is the request. If it is empty, ask for it. Do not change code yet.
 
-1. Run `sindri context`. Read the files that the request is likely to touch. Do not guess risks.
+1. Run `sindri context`. After the affected files are known, run `sindri context --bundle --path <file>`
+   and use that bundle. If it says the mandatory rules do not fit, narrow the scope. Do not guess risks.
 2. Write a JSON assessment with `schema_version` 1. State every field you can support with
    repository evidence. Use `unknown` when you cannot. A sentence alone is not evidence.
    Paths are relative to the project. Save it as `assessment.json` in the project root only for

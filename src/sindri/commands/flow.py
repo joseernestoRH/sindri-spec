@@ -5,12 +5,13 @@ import argparse
 import contextlib
 import json
 import sys
+import time
 from typing import Any, Optional
 
 from sindri.commands.project import _dump
 from sindri.config import loader, profiles
-from sindri.core import (changelog, context, features, git, routing, runner, templates, trace,
-                         workflows, workunits)
+from sindri.core import (benchmark, budget, changelog, context, features, git, metrics, routing,
+                         runner, templates, trace, workflows, workunits)
 from sindri.core.workflows import record as workflow_record
 from sindri.core.paths import STATE_DIR, atomic_write, find_root, safe_join
 from sindri.errors import SindriError
@@ -281,8 +282,47 @@ def show_context(args: argparse.Namespace) -> int:
         safe_join(config.root, args.file)
     module = config.module(args.module) if args.module else (
         config.module_for(args.file) if args.file else None)
-    print(context.full(config, module), end="")
+    if not args.bundle:
+        print(context.full(config, module), end="")
+        return 0
+    paths = list(args.path or [])
+    if args.file and args.file not in paths:
+        paths.append(args.file)
+    started = time.monotonic()
+    bundle = budget.build(config, paths, args.module, {
+        "max_tokens": args.max_tokens, "max_bytes": args.max_bytes, "max_files": args.max_files})
+    if args.actual_tokens is not None:
+        bundle["actual_tokens"] = args.actual_tokens
+        bundle["actual_tokens_status"] = "provided"
+    metrics.record(config, {
+        "strategy": None, "steps": None, "validation": None,
+        "duration_ms": int((time.monotonic() - started) * 1000),
+        "bundle_bytes": bundle["bytes"], "estimated_tokens": bundle["estimated_tokens"],
+        "estimator": bundle["estimator"], "actual_tokens": bundle["actual_tokens"]})
+    public = {k: v for k, v in bundle.items() if k != "text"}
+    _emit(args, public, budget.render(bundle))
     return 0
+
+
+def benchmark_cmd(args: argparse.Namespace) -> int:
+    report = benchmark.run()
+    _emit(args, report, _benchmark_text(report))
+    return 1 if report["summary"]["critical_regressions"] else 0
+
+
+def _benchmark_text(report: dict) -> str:
+    summary = report["summary"]
+    lines = ["Benchmark of estimated context. Actual model tokens: unknown.",
+             f"Cases: {summary['cases']}",
+             f"Failed runs: {', '.join(summary['failed_runs']) or 'none'}",
+             f"Critical regressions: {', '.join(summary['critical_regressions']) or 'none'}",
+             f"Median estimated token reduction on ODD cases: {summary['median_estimated_token_reduction']}",
+             f"Median step reduction on ODD cases: {summary['median_step_reduction']}",
+             summary["note"]]
+    for case in report["cases"]:
+        lines.append(f"{case['id']} {case['kind']} {case['strategy']} {case['validation']} "
+                     f"sdd~{case['sdd']['estimated_tokens']} adaptive~{case['adaptive']['estimated_tokens']}")
+    return "\n".join(lines)
 
 
 def status(args: argparse.Namespace) -> int:
