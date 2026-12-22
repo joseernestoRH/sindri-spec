@@ -33,23 +33,27 @@ def start(config: Config, assessment: Assessment, strategy: Optional[str] = None
                           "Use the recommended strategy, or clarify the request.")
     chosen = decision.strategy
     configured = (config.get("adaptive").get("workflow") or "").strip() or None
-    explicit = workflow or configured
-    if explicit:
-        preset = presets.load(explicit, config.root)
+    if workflow:
+        preset = presets.load(workflow, config.root)
         if strategy and preset["strategy"] != strategy:
             raise SindriError(
-                f"Workflow '{explicit}' is a {preset['strategy'].upper()} preset, but "
+                f"Workflow '{workflow}' is a {preset['strategy'].upper()} preset, but "
                 f"{strategy.upper()} was selected.",
                 "Choose a preset of the selected strategy.")
         probe = routing.route(config, assessment, preset["strategy"])
         if probe.rejected:
-            raise SindriError(f"The mandatory policy does not allow workflow '{explicit}'.",
+            raise SindriError(f"The mandatory policy does not allow workflow '{workflow}'.",
                               "Choose a preset that respects the risk policy.")
         presets.accept(preset, assessment.type)
         chosen = preset["strategy"]
         decision = probe
     else:
-        preset = presets.choose(chosen, None, None, assessment.type, config.root)
+        selected = None
+        if configured:
+            candidate = presets.load(configured, config.root)
+            if candidate["strategy"] == chosen:
+                selected = configured
+        preset = presets.choose(chosen, selected, None, assessment.type, config.root)
     workflow_id = record.next_id(config)
     state = ("clarify" if decision.needs_clarification else
              "assessed" if chosen == ODD else "ready")
@@ -107,7 +111,11 @@ def present(data: dict[str, Any]) -> dict[str, Any]:
 def next_step(data: dict[str, Any]) -> str:
     if data["state"] == "clarify":
         return "Answer the open questions, then start again with a complete assessment."
-    if data["strategy"] in (SDD, FACTORY) or data["state"] in ("sdd", "ready", "escalated"):
+    if data["state"] == "escalated":
+        feature = (data.get("escalation") or {}).get("feature") or data.get("feature")
+        return (f"Continue the existing SDD flow for {feature}." if feature
+                else "Use /sindri.specify. SDD was not replaced.")
+    if data["strategy"] in (SDD, FACTORY) or data["state"] in ("sdd", "ready"):
         if data["state"] in ("ready", "clarify") or not record.is_approved(data):
             return "Review the stages and gates, then approve with `sindri workflow approve`."
         from sindri.core.workflows import factory
@@ -262,6 +270,7 @@ def escalate(config: Config, data: dict[str, Any]) -> dict[str, Any]:
     data["approval"] = None
     data["state"] = "escalated"
     data["strategy"] = SDD
+    data["preset"] = presets.choose(SDD, None, None, data["assessment"]["type"], config.root)
     data["escalation"] = {"feature": feature.id, "from": "odd",
                           "kept": data["paths"], "evidence": {
                               "validation": data.get("validation"), "review": data.get("review")}}

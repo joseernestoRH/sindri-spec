@@ -88,6 +88,8 @@ def next_stage(config: Config, data: dict[str, Any]) -> str:
 
 def check(config: Config, data: dict[str, Any]) -> list[str]:
     data = sync(config, data)
+    if data["state"] == "escalated" and data.get("feature"):
+        return list(trace.check(config, features.get(config, data["feature"]), "deliver").errors)
     problems = []
     if not record.is_approved(data):
         problems.append("approval: the scope or the preset changed after approval")

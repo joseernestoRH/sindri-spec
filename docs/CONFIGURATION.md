@@ -46,7 +46,7 @@ valor reemplaza al del perfil, clave por clave.
 | `quality.criteria` | `[]` | Criterios de calidad propios |
 | `adaptive.preference` | `auto` | `factory` hace que `sindri route` la proponga cuando la política lo permite |
 | `adaptive.sensitive_paths` | `[]` | Archivos o carpetas que nunca pueden usar ODD |
-| `adaptive.workflow` | vacío | Preset por defecto. Vacío usa `quick`, `structured` o `factory` según la estrategia |
+| `adaptive.workflow` | vacío | Preset por defecto cuando su estrategia coincide con la decisión. Vacío usa `quick`, `structured` o `factory` |
 | `context.max_tokens` | `4000` | Tope estimado del paquete de `sindri context --bundle` |
 | `context.max_bytes` | `65536` | Tope de bytes del paquete |
 | `context.max_files` | `20` | Tope de archivos del paquete, sin contar las reglas |
