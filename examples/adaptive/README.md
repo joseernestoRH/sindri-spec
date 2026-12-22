@@ -38,8 +38,9 @@ No aparecen `spec.md`, `plan.md` ni Work Units.
 sindri start --input sdd.json
 ```
 
-La estrategia es SDD. Continúa con `/sindri.specify`. Factory, con `factory.json`, responde que
-todavía no está disponible.
+La estrategia es SDD. Continúa con `/sindri.specify`. Factory, con `factory.json`, muestra el preset
+y espera aprobación. Los ejemplos de Factory están en `factory-small`, `factory-monorepo` y
+`factory-modules`.
 
 ## Escalamiento
 

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "request": "Add a catalogue page for the existing titles",
+  "type": "feature",
+  "complexity": "medium",
+  "scope": "module",
+  "ambiguity": "low",
+  "paths": ["src/catalog.py"],
+  "modules": [],
+  "risks": {
+    "authentication": "no",
+    "authorization": "no",
+    "secrets": "no",
+    "payments": "no",
+    "critical_data": "no",
+    "migrations": "no",
+    "public_contract": "no",
+    "infrastructure": "no"
+  },
+  "evidence": [{"source": "code", "detail": "catalog.title already formats a name"}]
+}

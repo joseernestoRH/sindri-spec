@@ -39,12 +39,24 @@ documentación puede omitir los tests si se registra el motivo con `--waive-test
 
 ## SDD
 
-Si el cambio es complejo, sensible o ambiguo, `sindri start` deja el workflow en SDD y el trabajo
-sigue con `/sindri.specify` y el flujo que ya existía. No hay una segunda implementación de SDD.
+Si el cambio es complejo, sensible o ambiguo, `sindri start` deja el workflow en SDD, muestra el
+preset `structured` y espera aprobación. Después se continúa con `/sindri.specify` y el flujo que
+ya existía. No hay una segunda implementación de SDD.
 
 ## Factory
 
-Factory todavía no se puede ejecutar. El comando lo dice y termina con error. No se finge que corrió.
+Factory usa un preset YAML y la misma feature, los mismos Work Units y las mismas comprobaciones
+que SDD. `sindri route` solo la recomienda. Para empezarla:
+
+```bash
+sindri preset list
+sindri start --input factory.json
+sindri workflow approve
+sindri workflow advance
+```
+
+La configuración de los presets y el tutorial de un workflow de equipo están en
+[FACTORY.md](FACTORY.md).
 
 ## Escalamiento
 

@@ -10,7 +10,7 @@ from sindri.errors import SindriError
 BUILTIN_DIR = Path(__file__).resolve().parent.parent / "templates"
 FEATURE_ARTIFACTS = {
     "plan": "plan.md", "tasks": "tasks.md", "checklist": "checklist.md",
-    "review": "review.md", "delivery": "delivery.md",
+    "review": "review.md", "delivery": "delivery.md", "milestone": "milestone.md",
 }
 
 

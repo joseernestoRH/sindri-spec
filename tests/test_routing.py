@@ -205,7 +205,7 @@ def test_ac03_broad_greenfield_is_factory_and_is_not_executed(repo):
     before = repo.tree()
     data = json.loads(send(repo, assessment(**GREENFIELD), "--json"))
     assert data["strategy"] == "factory" and data["executed"] is False
-    assert "cannot be executed yet" in data["next_step"]
+    assert "Routing does not execute it" in data["next_step"]
     assert set(repo.tree()) - set(before) == {"in.json"}
 
 
@@ -343,7 +343,8 @@ def test_text_output(repo):
 
 
 def test_ac05_old_configuration_keeps_working(repo):
-    assert loader.load(repo.root).get("adaptive") == {"preference": "auto", "sensitive_paths": []}
+    assert loader.load(repo.root).get("adaptive") == {
+        "preference": "auto", "sensitive_paths": [], "workflow": ""}
     repo.run("init")
     installed = repo.tree()
     assert "adaptive:" not in repo.read("sindri.yaml")

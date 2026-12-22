@@ -1,0 +1,7 @@
+version: 1
+project:
+  name: factory-small
+  description: A small project that can still choose Factory.
+profiles: [python]
+commands:
+  test: python3 -m unittest discover -s tests

@@ -52,12 +52,15 @@ El formato de entrada, la política y el JSON están en [ROUTING.md](ROUTING.md)
 
 | Comando | Qué hace |
 |---|---|
-| `sindri start "Descripción"` | Crea un workflow y muestra la decisión. Opciones: `--input`, `--strategy`, `--resume`, `--json` |
+| `sindri start "Descripción"` | Crea un workflow y muestra la decisión. Opciones: `--input`, `--strategy`, `--workflow`, `--resume`, `--json` |
+| `sindri preset list` | Lista los presets. Opción: `--json` |
+| `sindri preset show factory` | Muestra un preset. Opción: `--json` |
 | `sindri workflow list` | Lista los workflows. Opción: `--json` |
 | `sindri workflow show` | Muestra el activo. Opciones: id, `--json` |
 | `sindri workflow resume` | Lo selecciona y dice el siguiente paso |
 | `sindri workflow scope` | En ODD: `--objective`, `--accept`, `--path`, `--waive-tests` |
-| `sindri workflow approve` | Registra la aprobación del alcance |
+| `sindri workflow approve` | Registra la aprobación del alcance y del preset |
+| `sindri workflow advance` | Crea una sola vez la siguiente plantilla que falta |
 | `sindri workflow authorize` | Autoriza implementar lo aprobado |
 | `sindri workflow validate` | Ejecuta los comandos del proyecto y guarda el resultado. Opción: `--dry-run` |
 | `sindri workflow review --status APPROVED` | Guarda la revisión |

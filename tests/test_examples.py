@@ -12,6 +12,9 @@ CASES = {
     "nextjs-app": ("nextjs", "npm test"),
     "existing-cursor-rules": ("python", "python3 -m unittest discover -s tests"),
     "adaptive": ("python", "python3 -m unittest discover -s tests"),
+    "factory-small": ("python", "python3 -m unittest discover -s tests"),
+    "factory-monorepo": ("python", "python3 -m unittest discover -s tests"),
+    "factory-modules": ("python", "python3 -m unittest discover -s tests"),
 }
 
 

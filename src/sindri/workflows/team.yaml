@@ -1,0 +1,9 @@
+id: team
+version: 1
+description: Sample team workflow. Same SDD core, with an explicit milestone before tasks.
+strategy: factory
+request_types: [feature, bugfix, chore]
+stages: [intake, specify, plan, milestone, tasks, implement, validate, review, deliver]
+artifacts: [spec.md, plan.md, milestone.md, tasks.md, work-units.json, review.md, delivery.md]
+gates: [approval, tests, code_review, security]
+approvals: [work_units]

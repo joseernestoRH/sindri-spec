@@ -1,0 +1,13 @@
+version: 1
+project:
+  name: factory-monorepo
+profiles: [python]
+commands:
+  test: python3 -m unittest discover -s tests
+modules:
+  - name: api
+    path: api
+    profiles: [python]
+  - name: web
+    path: web
+    profiles: [python]

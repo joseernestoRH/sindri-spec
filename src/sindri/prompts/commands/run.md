@@ -8,13 +8,17 @@ The text after the command is the request. If it is empty, ask for it. Do not ch
    repository evidence. Use `unknown` when you cannot. A sentence alone is not evidence.
    Paths are relative to the project. Save it as `assessment.json` in the project root only for
    the duration of this step, or pass it on standard input.
-3. Run `sindri start --input assessment.json`. Show the user the strategy, the reasons, the scope,
-   the steps and the required controls. Nothing has been executed.
+3. Run `sindri start --input assessment.json`. The user may also pass `--strategy` or `--workflow`.
+   Show the strategy, the preset, the ordered stages, the gates, the reasons, the scope and the
+   required controls. Nothing has been executed. `sindri preset list` shows the available presets.
 4. If clarification is required, ask one focused question at a time. Do not implement.
-5. If the strategy is Factory, say that Factory cannot be executed yet. Offer SDD. Do not pretend
-   that Factory ran.
-6. If the strategy is SDD, continue with `/sindri.specify`. Do not create a second SDD flow.
-   After the feature exists, run `sindri workflow link --feature <id>`.
+5. If the strategy is Factory or SDD, wait until the user explicitly approves the stages and the
+   preset in this chat. Only then run `sindri workflow approve`. That creates or reuses one feature.
+   Continue with the existing commands of the next stage. Do not create a second feature.
+   `sindri workflow advance` creates the next missing template once. Resume with
+   `sindri start --resume` and do not duplicate artifacts.
+6. If the strategy is SDD and the user prefers the manual path, `/sindri.specify` is still valid.
+   After that feature exists, run `sindri workflow link --feature <id>`.
 7. If the strategy is ODD:
    - Propose the objective, the acceptance criteria and the files that may change.
    - Record them with `sindri workflow scope`.

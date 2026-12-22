@@ -96,7 +96,7 @@ sigue el [tutorial](docs/GETTING_STARTED.md).
 
 | En Cursor | Para qué |
 |---|---|
-| `/sindri.run` | Empezar un cambio: ODD si es pequeño y seguro, si no el flujo SDD |
+| `/sindri.run` | Empezar un cambio: ODD, SDD o Factory, con un preset |
 | `/sindri.constitution` | Definir los principios del proyecto |
 | `/sindri.specify`, `/sindri.clarify` | Escribir la especificación y resolver dudas |
 | `/sindri.plan`, `/sindri.tasks` | Diseñar y dividir en Work Units |
@@ -140,6 +140,7 @@ tests/            pruebas
 - [Comandos](docs/COMMANDS.md) e [integración con Cursor](docs/CURSOR_INTEGRATION.md)
 - [Elegir una estrategia](docs/ROUTING.md)
 - [Fast Track](docs/FAST_TRACK.md)
+- [Software Factory](docs/FACTORY.md)
 - [Presupuesto de contexto](docs/CONTEXT.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Solución de problemas](docs/TROUBLESHOOTING.md)

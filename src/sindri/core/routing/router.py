@@ -14,7 +14,7 @@ from sindri.core.routing.policy import FACTORY, ODD, SDD, Note
 NEXT = {
     ODD: "Use /sindri.run or `sindri start` to begin the ODD fast track.",
     SDD: "Use /sindri.specify.",
-    FACTORY: "Factory cannot be executed yet. Use /sindri.specify and split the work into features.",
+    FACTORY: "Use /sindri.run or `sindri start --strategy factory`. Routing does not execute it.",
 }
 
 

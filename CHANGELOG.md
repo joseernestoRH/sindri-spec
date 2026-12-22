@@ -18,6 +18,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - `sindri context --bundle` arma un contexto acotado y falla si los controles obligatorios no caben.
 - Métricas locales opcionales, apagadas por defecto, que distinguen tokens estimados de tokens reales.
 - `sindri benchmark` compara el contexto SDD y el adaptativo con estimaciones, no con consumo de Cursor.
+- Presets YAML para ODD, SDD y Factory. `sindri start --workflow` y `adaptive.workflow` los eligen
+  si la política de riesgo lo permite. Los controles obligatorios no se pueden quitar.
+- Factory reutiliza la feature SDD, los Work Units y la trazabilidad. Reanudar no duplica artefactos
+  y no hace commit, push, merge ni despliegue.
 
 ## [0.1.0] - 2026-12-21
 
