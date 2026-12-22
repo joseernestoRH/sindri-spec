@@ -5,6 +5,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Added
+
+- `sindri route` recomienda ODD, SDD o Factory con razones, evidencia, incertidumbre y controles, en
+  texto o JSON versionado. No ejecuta nada ni usa la red.
+- Política de riesgo obligatoria: los cambios sensibles, ambiguos o de riesgo desconocido no pueden
+  usar ODD, ni con `--strategy`.
+- Sección opcional `adaptive` en `sindri.yaml`: `preference` y `sensitive_paths`.
+
 ## [0.1.0] - 2026-12-21
 
 Primera versión independiente.

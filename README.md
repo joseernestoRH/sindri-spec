@@ -108,6 +108,7 @@ sigue el [tutorial](docs/GETTING_STARTED.md).
 |---|---|
 | `sindri init`, `sindri configure`, `sindri doctor` | Instalar, aplicar la configuración y diagnosticar |
 | `sindri update`, `sindri uninstall` | Actualizar o quitar la integración |
+| `sindri route` | Recomendar una estrategia según el tamaño y el riesgo |
 | `sindri status`, `sindri check`, `sindri trace` | Ver el avance y verificar |
 | `sindri validate` | Ejecutar build, lint, tipos, tests y trazabilidad |
 
@@ -134,6 +135,7 @@ tests/            pruebas
 - [Tutorial](docs/GETTING_STARTED.md)
 - [Configuración](docs/CONFIGURATION.md) y [perfiles propios](docs/CUSTOM_PROFILES.md)
 - [Comandos](docs/COMMANDS.md) e [integración con Cursor](docs/CURSOR_INTEGRATION.md)
+- [Elegir una estrategia](docs/ROUTING.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Solución de problemas](docs/TROUBLESHOOTING.md)
 - [Migración desde Spec-Kitty](docs/MIGRATION_FROM_SPEC_KITTY.md)

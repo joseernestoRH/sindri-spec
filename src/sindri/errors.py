@@ -14,6 +14,17 @@ class SindriError(Exception):
         self.hint = hint
 
 
+class AssessmentError(SindriError):
+    """The input of `sindri route` is invalid. Carries every problem found."""
+
+    exit_code = 2
+
+    def __init__(self, problems: list[str]):
+        self.problems = problems
+        super().__init__("Invalid assessment:\n" + "\n".join(f"  - {p}" for p in problems),
+                         "See docs/ROUTING.md of the Sindri-Spec repository for the format.")
+
+
 class ConfigError(SindriError):
     """sindri.yaml or a profile is invalid. Carries every problem found."""
 
