@@ -3,7 +3,7 @@
 ## Preparar el entorno
 
 ```bash
-git clone <URL-del-repositorio> sindri-spec
+git clone https://github.com/joseernestoRH/sindri-spec.git sindri-spec
 cd sindri-spec
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip

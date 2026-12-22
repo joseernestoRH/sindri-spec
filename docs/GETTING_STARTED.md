@@ -8,7 +8,7 @@ De cero a un pull request en 12 pasos. Los comandos de la CLI, `sindri`, van en 
 Necesitas Python 3.9 o posterior y [pipx](https://pipx.pypa.io).
 
 ```bash
-git clone <URL-del-repositorio> sindri-spec
+git clone https://github.com/joseernestoRH/sindri-spec.git sindri-spec
 pipx install ./sindri-spec
 sindri --version
 ```

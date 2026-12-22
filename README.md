@@ -47,7 +47,7 @@ Sindri-Spec reparte el trabajo en dos partes:
 Necesitas Python 3.9 o posterior, [pipx](https://pipx.pypa.io) y Cursor. Git es recomendable.
 
 ```bash
-git clone <URL-del-repositorio> sindri-spec
+git clone https://github.com/joseernestoRH/sindri-spec.git sindri-spec
 pipx install ./sindri-spec
 sindri --version
 ```
