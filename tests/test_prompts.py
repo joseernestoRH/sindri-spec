@@ -9,7 +9,7 @@ import sindri
 from sindri.cli import build_parser
 
 PACKAGE = Path(sindri.__file__).parent
-REPO = PACKAGE.parent.parent
+REPO = Path(__file__).resolve().parent.parent
 COMMANDS = {p.stem for p in (PACKAGE / "prompts/commands").glob("*.md")}
 GUIDES = {p.name for p in (PACKAGE / "prompts/guides").glob("*.md")}
 TEXTS = [p for folder in ("prompts", "templates", "integrations", "profiles")
