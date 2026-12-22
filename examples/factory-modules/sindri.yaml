@@ -1,0 +1,16 @@
+version: 1
+project:
+  name: factory-modules
+profiles: [python]
+commands:
+  test: python3 -m unittest discover -s tests
+modules:
+  - name: catalog
+    path: catalog
+    profiles: [python]
+  - name: orders
+    path: orders
+    profiles: [python]
+  - name: billing
+    path: billing
+    profiles: [python]

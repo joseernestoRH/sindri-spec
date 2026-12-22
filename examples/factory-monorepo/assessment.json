@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "request": "Share the catalogue title between the API and the web client",
+  "type": "feature",
+  "complexity": "medium",
+  "scope": "cross_module",
+  "ambiguity": "low",
+  "paths": ["api/app.py", "web/app.py"],
+  "modules": ["api", "web"],
+  "risks": {
+    "authentication": "no",
+    "authorization": "no",
+    "secrets": "no",
+    "payments": "no",
+    "critical_data": "no",
+    "migrations": "no",
+    "public_contract": "no",
+    "infrastructure": "no"
+  },
+  "evidence": [{"source": "code", "detail": "api.health and web.page are separate modules"}]
+}

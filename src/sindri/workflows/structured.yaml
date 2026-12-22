@@ -1,0 +1,9 @@
+id: structured
+version: 1
+description: The existing Spec-Driven flow, from specification to delivery.
+strategy: sdd
+request_types: [bugfix, feature, refactor, docs, test, dependency, chore, migration, greenfield, unknown]
+stages: [intake, clarify, specify, plan, tasks, implement, validate, review, deliver]
+artifacts: [spec.md, plan.md, tasks.md, work-units.json, review.md, delivery.md]
+gates: [approval, tests, code_review, security]
+approvals: [work_units]

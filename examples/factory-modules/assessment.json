@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "request": "Show one order across catalog, orders and billing",
+  "type": "feature",
+  "complexity": "high",
+  "scope": "cross_module",
+  "ambiguity": "low",
+  "paths": ["catalog/app.py", "orders/app.py", "billing/app.py"],
+  "modules": ["catalog", "orders", "billing"],
+  "risks": {
+    "authentication": "no",
+    "authorization": "no",
+    "secrets": "no",
+    "payments": "no",
+    "critical_data": "no",
+    "migrations": "no",
+    "public_contract": "no",
+    "infrastructure": "no"
+  },
+  "evidence": [{"source": "code", "detail": "the three modules already exist"}]
+}

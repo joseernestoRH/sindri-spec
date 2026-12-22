@@ -7,6 +7,9 @@
 | [`nextjs-app`](nextjs-app) | Next.js con TypeScript |
 | [`existing-cursor-rules`](existing-cursor-rules) | Un proyecto con reglas y comandos propios de Cursor |
 | [`adaptive`](adaptive) | ODD, SDD y escalamiento con el Fast Track |
+| [`factory-small`](factory-small) | Factory en un proyecto pequeño |
+| [`factory-monorepo`](factory-monorepo) | Factory en un monorepo de dos módulos |
+| [`factory-modules`](factory-modules) | Factory en un proyecto de varios módulos |
 
 Copia uno fuera de este repositorio y pruébalo:
 

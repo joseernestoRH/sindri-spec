@@ -1,0 +1,9 @@
+id: factory
+version: 1
+description: Broad or repeatable delivery. Reuses the existing SDD feature and Work Units.
+strategy: factory
+request_types: [feature, greenfield, migration, chore, unknown]
+stages: [intake, clarify, specify, plan, milestone, tasks, implement, validate, review, deliver]
+artifacts: [spec.md, plan.md, milestone.md, tasks.md, work-units.json, review.md, delivery.md]
+gates: [approval, tests, code_review, security]
+approvals: [work_units]

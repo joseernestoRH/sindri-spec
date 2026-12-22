@@ -7,7 +7,7 @@ archivos y no usa la red ni un modelo de IA.
 |---|---|---|
 | ODD (*Outcome-Driven Development*) | Cambios pequeños, claros y de bajo riesgo | `/sindri.run` o `sindri start` |
 | SDD | Funcionalidades complejas, sensibles o con dudas. Es la opción por defecto | `/sindri.specify` |
-| Factory | Sistemas amplios o flujos predefinidos | No disponible todavía. Se puede continuar con SDD |
+| Factory | Sistemas amplios o flujos predefinidos | `/sindri.run` o `sindri start --strategy factory` |
 
 ## Uso
 

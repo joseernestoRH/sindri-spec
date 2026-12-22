@@ -5,7 +5,7 @@ import datetime as dt
 from typing import Any, Optional
 
 from sindri.config.loader import Config
-from sindri.core import features, routing, runner
+from sindri.core import features, presets, routing, runner
 from sindri.core.paths import safe_join
 from sindri.core.routing.assessment import Assessment
 from sindri.core.routing.policy import DOC_SUFFIXES, FACTORY, ODD, SDD
@@ -21,24 +21,45 @@ STEPS = {
           "Review the change.",
           "Deliver only when every required control has evidence."),
     SDD: ("Continue with the existing Spec-Driven flow: /sindri.specify.",),
-    FACTORY: ("Factory cannot be executed yet.",),
+    FACTORY: ("Follow the selected preset. SDD stages reuse the existing feature flow.",),
 }
 
 
-def start(config: Config, assessment: Assessment, strategy: Optional[str] = None) -> dict[str, Any]:
+def start(config: Config, assessment: Assessment, strategy: Optional[str] = None,
+          workflow: Optional[str] = None) -> dict[str, Any]:
     decision = routing.route(config, assessment, strategy)
     if decision.rejected:
         raise SindriError(f"The mandatory policy does not allow {strategy.upper()} for this change.",
                           "Use the recommended strategy, or clarify the request.")
+    chosen = decision.strategy
+    configured = (config.get("adaptive").get("workflow") or "").strip() or None
+    explicit = workflow or configured
+    if explicit:
+        preset = presets.load(explicit, config.root)
+        if strategy and preset["strategy"] != strategy:
+            raise SindriError(
+                f"Workflow '{explicit}' is a {preset['strategy'].upper()} preset, but "
+                f"{strategy.upper()} was selected.",
+                "Choose a preset of the selected strategy.")
+        probe = routing.route(config, assessment, preset["strategy"])
+        if probe.rejected:
+            raise SindriError(f"The mandatory policy does not allow workflow '{explicit}'.",
+                              "Choose a preset that respects the risk policy.")
+        presets.accept(preset, assessment.type)
+        chosen = preset["strategy"]
+        decision = probe
+    else:
+        preset = presets.choose(chosen, None, None, assessment.type, config.root)
     workflow_id = record.next_id(config)
-    state = "blocked" if decision.strategy == FACTORY else (
-        "clarify" if decision.needs_clarification else
-        "assessed" if decision.strategy == ODD else "sdd")
+    state = ("clarify" if decision.needs_clarification else
+             "assessed" if chosen == ODD else "ready")
     data = {
         "schema_version": record.SCHEMA_VERSION,
         "id": workflow_id,
-        "strategy": decision.strategy,
+        "strategy": chosen,
         "state": state,
+        "preset": preset,
+        "stage": preset["stages"][0],
         "objective": assessment.request,
         "acceptance": [],
         "paths": list(assessment.paths),
@@ -72,7 +93,10 @@ def present(data: dict[str, Any]) -> dict[str, Any]:
         "evidence": decision["evidence"],
         "uncertainty": decision["uncertainty"],
         "required_controls": decision["required_controls"],
-        "steps": list(STEPS[data["strategy"]]),
+        "steps": list((data.get("preset") or {}).get("stages") or STEPS[data["strategy"]]),
+        "preset": data.get("preset"),
+        "gates": (data.get("preset") or {}).get("gates"),
+        "stage": data.get("stage"),
         "needs_clarification": decision["needs_clarification"],
         "executed": False,
         "feature": (data.get("escalation") or {}).get("feature") or data.get("feature"),
@@ -81,14 +105,16 @@ def present(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def next_step(data: dict[str, Any]) -> str:
-    if data["strategy"] == FACTORY or data["state"] == "blocked":
-        return "Factory cannot be executed yet. Use `sindri start --strategy sdd` to continue with SDD."
     if data["state"] == "clarify":
         return "Answer the open questions, then start again with a complete assessment."
-    if data["strategy"] == SDD or data["state"] in ("sdd", "escalated"):
-        feature = (data.get("escalation") or {}).get("feature") or data.get("feature")
-        return (f"Continue the existing SDD flow for {feature}." if feature
-                else "Use /sindri.specify. SDD was not replaced.")
+    if data["strategy"] in (SDD, FACTORY) or data["state"] in ("sdd", "ready", "escalated"):
+        if data["state"] in ("ready", "clarify") or not record.is_approved(data):
+            return "Review the stages and gates, then approve with `sindri workflow approve`."
+        from sindri.core.workflows import factory
+        stage = data.get("stage") or "specify"
+        hint = factory.NEXT.get(stage, "Continue with the existing SDD commands.")
+        feature = data.get("feature")
+        return f"{feature}: {hint}" if feature else hint
     if data["state"] == "paused":
         return "ODD is paused. Run `sindri workflow escalate` after a person approves SDD."
     if data["state"] == "assessed":
@@ -128,6 +154,9 @@ def set_scope(config: Config, data: dict[str, Any], objective: Optional[str],
 
 
 def approve(config: Config, data: dict[str, Any]) -> dict[str, Any]:
+    if data["strategy"] != ODD:
+        from sindri.core.workflows import factory
+        return factory.approve(config, data)
     record.require_odd(data)
     if data["state"] == "clarify" or data["decision"]["needs_clarification"]:
         raise SindriError("The request still needs clarification.",
@@ -292,12 +321,17 @@ def trace(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def reassess(config: Config, data: dict[str, Any]) -> dict[str, Any]:
+    from sindri.core.workflows import factory
+    data = factory.sync(config, data)
     if data["strategy"] == ODD and data["state"] in (
             "approved", "implementing", "validated", "reviewed"):
         reasons = _drift_now(config, data)
         if reasons:
             _pause(data, reasons)
             record.save(config, data)
+    elif data["strategy"] in (SDD, FACTORY) and data.get("feature"):
+        data["stage"] = factory.next_stage(config, data)
+        record.save(config, data)
     return data
 
 

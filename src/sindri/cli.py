@@ -56,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="JSON assessment: a project-relative path, or - for standard input")
     p.add_argument("--strategy", choices=STRATEGIES,
                    help="select a strategy; rejected when the mandatory policy forbids it")
+    p.add_argument("--workflow", metavar="ID",
+                   help="select a preset; rejected when the mandatory policy forbids it")
     p.add_argument("--resume", nargs="?", const="", metavar="ID",
                    help="show an existing workflow and the next step")
 
@@ -72,10 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--accept", action="append", help="acceptance criterion; repeatable")
     p.add_argument("--path", action="append", help="allowed file; repeatable")
     p.add_argument("--waive-tests", metavar="REASON", help="only for a documentation-only change")
-    for name, text in (("approve", "Record approval of the current ODD scope"),
+    for name, text in (("approve", "Record approval of the current scope and preset"),
                        ("authorize", "Authorize implementation of an approved ODD scope"),
                        ("escalate", "Pause kept; move an ODD workflow to a new SDD feature"),
-                       ("deliver", "Deliver an ODD workflow when every gate has evidence")):
+                       ("advance", "Create the next missing Factory or SDD template once"),
+                       ("deliver", "Deliver a workflow when every gate has evidence")):
         add(group, name, workflow.command, text).add_argument("id", nargs="?")
     p = add(group, "validate", workflow.command, "Run the project's checks and record the real result",
             "dry")
@@ -84,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("id", nargs="?")
     p.add_argument("--status", required=True, choices=["APPROVED", "CHANGES"])
     p.add_argument("--notes", default="")
-    p = add(group, "link", workflow.command, "Link an SDD workflow to a feature created by the existing flow")
+    p = add(group, "link", workflow.command, "Link an SDD or Factory workflow to a feature created by the existing flow")
     p.add_argument("id", nargs="?")
     p.add_argument("--feature", required=True)
     p = add(group, "check", workflow.command, "Verify an ODD workflow, or the linked SDD feature", "json")
@@ -93,6 +96,12 @@ def build_parser() -> argparse.ArgumentParser:
                                        *STAGES])
     p = add(group, "trace", workflow.command, "Show ODD acceptance evidence or the SDD matrix", "json")
     p.add_argument("id", nargs="?")
+
+    group = add(top, "preset", None, "List and show workflow presets").add_subparsers(
+        dest="action", required=True, metavar="action")
+    add(group, "list", workflow.preset, "List workflow presets", "json")
+    p = add(group, "show", workflow.preset, "Show one workflow preset", "json")
+    p.add_argument("id")
 
     p = add(top, "route", flow.route, "Recommend a strategy (ODD, SDD or Factory) without running it",
             "json")

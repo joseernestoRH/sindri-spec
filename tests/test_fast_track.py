@@ -50,15 +50,18 @@ def test_ac01_odd_does_not_create_sdd_artifacts(adaptive):
     assert adaptive.json("trace")[0]["validated"]
 
 
-def test_ac02_sensitive_request_uses_sdd_and_factory_is_unavailable(adaptive):
+def test_ac02_sensitive_request_uses_sdd_and_factory_waits_for_approval(adaptive):
     sdd = adaptive.json("start", "--input", "sdd.json")
-    assert sdd["strategy"] == "sdd" and "specify" in sdd["next"]
+    assert sdd["strategy"] == "sdd" and "specify" in sdd["steps"]
+    assert sdd["gates"] and "approve" in sdd["next"]
     assert not (adaptive.root / "specs").exists()
     adaptive.run("feature", "new", "Add login with a password", "--no-branch")
     adaptive.run("workflow", "link", "--feature", "1")
     assert adaptive.json("workflow", "show")["feature"].startswith("001-")
-    out = adaptive.run("start", "--input", "factory.json", code=1)
-    assert "FACTORY" in out and "Factory cannot be executed yet" in adaptive.err
+    factory = adaptive.json("start", "--input", "factory.json")
+    assert factory["strategy"] == "factory" and factory["preset"]["id"] == "factory"
+    assert "milestone" in factory["steps"] and "security" in factory["gates"]
+    assert not list(adaptive.root.glob("specs/**/milestone.md"))
     text = adaptive.run("start", "Fix a typo")
     assert "clarification" in text.lower() or "Answer the open questions" in text
 

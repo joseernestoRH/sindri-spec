@@ -56,9 +56,10 @@ persona solo eligen entre ellas. Los detalles están en [ROUTING.md](ROUTING.md)
 
 ## Fast Track
 
-`core/workflows/` guarda un registro por petición. ODD usa ese registro. SDD solo apunta al flujo
-de features y Work Units que ya existía. La aprobación es un hash del alcance, igual que en los
-Work Units. Ver [FAST_TRACK.md](FAST_TRACK.md).
+`core/workflows/` guarda un registro por petición. ODD usa ese registro. SDD y Factory apuntan al
+flujo de features y Work Units que ya existía. El preset es una lista ordenada de etapas conocidas.
+La aprobación es un hash del alcance y del preset. Ver [FAST_TRACK.md](FAST_TRACK.md) y
+[FACTORY.md](FACTORY.md).
 
 ## Contexto acotado
 

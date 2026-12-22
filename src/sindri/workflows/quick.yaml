@@ -1,0 +1,9 @@
+id: quick
+version: 1
+description: Small, clear and low-risk changes on the ODD fast track.
+strategy: odd
+request_types: [bugfix, feature, refactor, docs, test, dependency, chore]
+stages: [assess, approve, implement, validate, review, deliver]
+artifacts: [change.json]
+gates: [approval, tests, code_review, security]
+approvals: [scope]

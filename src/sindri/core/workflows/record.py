@@ -89,6 +89,7 @@ def scope_digest(data: dict[str, Any]) -> str:
         "input_hash": data["decision"]["input_hash"],
         "decision_hash": data["decision"]["decision_hash"],
         "tests_waived": data.get("tests_waived"),
+        "preset": (data.get("preset") or {}).get("hash"),
     })
 
 
