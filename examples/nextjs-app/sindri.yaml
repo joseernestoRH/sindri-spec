@@ -1,0 +1,10 @@
+version: 1
+project:
+  name: limits-web
+profiles: [nextjs, typescript]
+paths:
+  source: [app, lib]
+  tests: tests
+integrations:
+  cursor:
+    enabled: true

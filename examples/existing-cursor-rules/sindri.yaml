@@ -1,0 +1,9 @@
+version: 1
+project:
+  name: pricing
+profiles: [python]
+commands:
+  test: python3 -m unittest discover -s tests
+integrations:
+  cursor:
+    enabled: true

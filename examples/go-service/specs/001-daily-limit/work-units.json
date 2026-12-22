@@ -1,0 +1,65 @@
+{
+  "work_units": [
+    {
+      "id": "WU-001",
+      "title": "Daily limit rules",
+      "tasks": [
+        "T001",
+        "T002"
+      ],
+      "requirements": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "files": [
+        {
+          "path": "limit/limit.go",
+          "action": "create"
+        },
+        {
+          "path": "limit/limit_test.go",
+          "action": "create"
+        }
+      ],
+      "acceptance": [
+        "Exactly the limit is accepted",
+        "One cent more is rejected and not counted"
+      ],
+      "tests": [
+        "limit/limit_test.go"
+      ],
+      "status": "done"
+    },
+    {
+      "id": "WU-002",
+      "title": "Concurrent use",
+      "tasks": [
+        "T003"
+      ],
+      "requirements": [
+        "NFR-001"
+      ],
+      "depends_on": [
+        "WU-001"
+      ],
+      "files": [
+        {
+          "path": "limit/limit_test.go",
+          "action": "modify"
+        }
+      ],
+      "acceptance": [
+        "200 simultaneous transfers never exceed the limit"
+      ],
+      "tests": [
+        "limit/limit_test.go"
+      ],
+      "status": "done"
+    }
+  ],
+  "approval": {
+    "at": "2026-12-22T00:02:40+00:00",
+    "digest": "ce5b2cd4b392d7b49e230c5f63e2ae650e94ab91c4a19b2c778be70b1f893314"
+  }
+}

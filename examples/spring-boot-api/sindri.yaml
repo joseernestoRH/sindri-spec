@@ -1,0 +1,13 @@
+version: 1
+project:
+  name: limits-api
+profiles: [java-spring]
+architecture:
+  style: layered
+  rules:
+    - Controllers call services and never access repositories.
+git:
+  base_branch: develop
+integrations:
+  cursor:
+    enabled: true

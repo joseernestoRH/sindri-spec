@@ -1,0 +1,121 @@
+# Comandos
+
+## En Cursor
+
+| Comando | Entrada | Resultado |
+|---|---|---|
+| `/sindri.constitution` | Principios | `.sindri/constitution.md` |
+| `/sindri.specify` | Descripción de la feature | `spec.md`, `checklist.md` y la rama |
+| `/sindri.clarify` | Tema, opcional | Hasta 5 preguntas; actualiza `spec.md` |
+| `/sindri.plan` | Preferencias, opcional | `plan.md` y, si aportan, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` |
+| `/sindri.tasks` | Preferencias, opcional | `tasks.md` y `work-units.json` |
+| `/sindri.implement` | `WU-001`, opcional | Código y tests |
+| `/sindri.validate` | | `validation.md` |
+| `/sindri.review` | | `review.md` |
+| `/sindri.deliver` | | `delivery.md` y propuesta de commits |
+| `/sindri.amend` | Cambio de alcance | Artefactos actualizados sin rehacer lo terminado |
+| `/sindri.refactor` | Cambio pequeño | Código, sin especificación |
+| `/sindri.discover` | Carpeta, opcional | `.sindri/discovery/*.md` |
+| `/sindri.docs` | Módulo, opcional | Documentación técnica y OpenAPI |
+| `/sindri.changelog` | Acción, opcional | Historial y `CHANGELOG.md` |
+
+## En la terminal
+
+`sindri --help` y `sindri <comando> --help` muestran la ayuda. Los comandos funcionan desde cualquier
+subcarpeta del proyecto. Las opciones `--json`, `--dry-run` y `--feature` están donde se indica.
+
+### Instalación
+
+| Comando | Qué hace |
+|---|---|
+| `sindri init [ruta]` | Instala. Opciones: `--name`, `--profile`, `--modules`, `--no-cursor`, `--dry-run`, `--force` |
+| `sindri configure` | Valida y aplica `sindri.yaml`. Opciones: `--show`, `--json`, `--set`, `--add-profile`, `--force` |
+| `sindri doctor` | Diagnostica. Opción: `--json` |
+| `sindri update` | Actualiza los archivos instalados. Opciones: `--dry-run`, `--force` |
+| `sindri uninstall` | Quita lo instalado y conserva lo tuyo. Opción: `--dry-run` |
+| `sindri profile list` | Lista los perfiles |
+| `sindri profile show go` | Muestra un perfil y los que extiende |
+
+`--force` reemplaza archivos que editaste, después de copiarlos en `.sindri/backups/`. En `configure`
+solo permite perder los comentarios de `sindri.yaml`.
+
+### Features
+
+| Comando | Qué hace |
+|---|---|
+| `sindri feature new "Descripción"` | Crea la feature. Opciones: `--name`, `--no-branch`, `--json` |
+| `sindri feature list` | Lista las features. Opción: `--json` |
+| `sindri feature use 001-limite` | Elige la feature activa |
+| `sindri feature paths` | Muestra sus archivos. Opciones: `--feature`, `--json` |
+| `sindri status` | Muestra el avance y el siguiente paso. Opciones: `--feature`, `--json` |
+| `sindri artifact plan` | Crea un artefacto si no existe: `plan`, `tasks`, `checklist`, `review`, `delivery` o `constitution`. Opciones: `--feature`, `--module` |
+
+La feature activa se decide en este orden: `--feature`, la variable `SINDRI_FEATURE`, la rama de Git y
+la última elegida.
+
+### Work Units
+
+| Comando | Qué hace |
+|---|---|
+| `sindri wu list` | Lista las unidades y su estado |
+| `sindri wu show WU-001` | Muestra una |
+| `sindri wu next` | Muestra las que se pueden empezar |
+| `sindri wu validate` | Comprueba `work-units.json` |
+| `sindri wu approve` | Registra tu aprobación |
+| `sindri wu start WU-001` | La marca en curso |
+| `sindri wu done WU-001` | La termina y marca sus tareas |
+| `sindri wu block WU-001` | La marca bloqueada |
+| `sindri wu reset WU-001` | La devuelve a pendiente |
+
+Admiten `--feature`; `list` y `next`, además, `--json`.
+
+### Verificación
+
+| Comando | Qué hace |
+|---|---|
+| `sindri check --stage tasks` | Comprueba hasta una etapa: `specify`, `plan`, `tasks`, `implement`, `review` o `deliver` (por defecto). Opciones: `--feature`, `--json` |
+| `sindri trace` | Muestra la matriz de trazabilidad. Opciones: `--feature`, `--json` |
+| `sindri run test` | Ejecuta un comando de `sindri.yaml`. Opciones: `--module`, `--dry-run` |
+| `sindri validate` | Ejecuta build, lint, tipos, tests y trazabilidad. Opciones: `--feature`, `--dry-run` |
+
+### Contexto e historial
+
+| Comando | Qué hace |
+|---|---|
+| `sindri context` | Muestra reglas y constitución para el agente. Opciones: `--module`, `--file` |
+| `sindri discover [carpeta]` | Indexa el código en `.sindri/discovery/`. Opción: `--json` |
+| `sindri changelog add Added "Resumen"` | Registra un cambio. Opción: `--feature` |
+| `sindri changelog show` | Muestra el changelog |
+| `sindri changelog compile` | Escribe `CHANGELOG.md` |
+| `sindri changelog release 1.2.0` | Cierra una versión y lo escribe |
+
+### Códigos de salida
+
+| Código | Significado |
+|---|---|
+| 0 | Correcto |
+| 1 | La comprobación falló o no se pudo completar |
+| 2 | Configuración inválida o comando mal escrito |
+
+## Artefactos de una feature
+
+```text
+specs/001-limite-diario/
+  spec.md            requisitos FR-001, NFR-001 y criterios SC-001
+  checklist.md       calidad de la especificación
+  plan.md            decisiones y archivos afectados
+  tasks.md           tareas T001, con sus requisitos
+  work-units.json    unidades WU-001: tareas, archivos, tests y aprobación
+  validation.md      resultado de sindri validate
+  review.md          hallazgos y veredicto
+  delivery.md        descripción del pull request
+```
+
+`check` exige estos formatos:
+
+```text
+- **FR-001**: The system MUST ...
+**Given** ... **When** ... **Then** ...
+- [ ] T001 [P] [US1] Acción con la ruta del archivo (FR-001)
+**Status**: APPROVED
+```

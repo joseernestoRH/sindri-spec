@@ -74,3 +74,28 @@ def test_shell_examples_are_parseable():
     for path in TEXTS:
         for snippet in re.findall(r"`(sindri [^`\n]+)`", path.read_text(encoding="utf-8")):
             shlex.split(snippet)
+
+
+def test_documented_configurations_are_valid(tmp_path):
+    from sindri.config import loader, profiles
+    checked = 0
+    for path in DOCS:
+        for block in re.findall(r"```yaml\n(.*?)```", path.read_text(encoding="utf-8"), re.DOTALL):
+            if block.startswith("version:"):
+                loader.resolve(loader.parse(block), tmp_path)
+            elif block.startswith("name:"):
+                name = re.match(r"name: (\S+)", block)[1]
+                target = tmp_path / ".sindri/profiles" / f"{name}.yaml"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(block, encoding="utf-8")
+                profiles.load_chain(name, tmp_path)
+            else:
+                loader.parse("version: 1\n" + block) if "if_" not in block else None
+            checked += 1
+    assert checked > 5
+
+
+def test_documentation_links_exist():
+    for path in [*DOCS, REPO / "examples/README.md"]:
+        for link in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", path.read_text(encoding="utf-8")):
+            assert link.startswith("http") or (path.parent / link).exists(), f"{path.name}: {link}"

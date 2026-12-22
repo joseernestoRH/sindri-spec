@@ -1,0 +1,15 @@
+version: 1
+project:
+  name: limits
+  description: Daily transfer limits
+profiles: [go]
+architecture:
+  style: package-oriented
+  rules:
+    - Domain packages do not import transport or storage packages.
+quality:
+  criteria:
+    - Money is always an integer amount of cents.
+integrations:
+  cursor:
+    enabled: true

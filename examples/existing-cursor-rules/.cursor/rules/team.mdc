@@ -1,0 +1,6 @@
+---
+description: Team rules
+globs:
+alwaysApply: true
+---
+- Prices are always Decimal, never float.
