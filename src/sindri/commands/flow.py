@@ -10,8 +10,8 @@ from typing import Any, Optional
 
 from sindri.commands.project import _dump
 from sindri.config import loader, profiles
-from sindri.core import (benchmark, budget, changelog, context, features, git, metrics, routing,
-                         runner, templates, trace, workflows, workunits)
+from sindri.core import (benchmark, budget, changelog, context, execution, features, git, metrics,
+                         routing, runner, templates, trace, workflows, workunits)
 from sindri.core.workflows import record as workflow_record
 from sindri.core.paths import STATE_DIR, atomic_write, find_root, safe_join
 from sindri.errors import SindriError
@@ -129,16 +129,35 @@ def artifact(args: argparse.Namespace) -> int:
 def wu(args: argparse.Namespace) -> int:
     config = loader.load()
     feature = features.current(config, args.feature)
-    if args.action in ("show", "start", "done", "block", "reset") and not args.id:
+    if args.action in ("show", "start", "done", "block", "reset", "verify") and not args.id:
         raise SindriError(f"`sindri wu {args.action}` needs a Work Unit id, for example WU-001.")
+    chosen = [name for name in ("next", "all", "resume", "parallel") if getattr(args, name, False)]
+    if chosen and args.action != "plan":
+        raise SindriError("Execution modes belong to `sindri wu plan`.")
+    if args.action == "plan":
+        mode = chosen[0] if chosen else "next"
+        report = execution.plan(config, feature, mode, args.id)
+        _emit(args, report, _plan_text(report))
+        return 0 if report["approved"] or report["complete"] else 1
+    if args.action == "verify":
+        record = execution.verify(config, feature, args.id, quiet=getattr(args, "json", False))
+        _emit(args, record, f"{record['id']}: checks {'PASSED' if record['passed'] else 'FAILED'}")
+        return 0 if record["passed"] else 1
+    if args.action == "reconcile":
+        changed = execution.reconcile(feature)
+        print("Reconciled tasks.md." if changed else "tasks.md already matches the Work Units.")
+        return 0
     if args.action == "approve":
         data = workunits.approve(feature)
         print(f"Approved {len(data['work_units'])} Work Units of {feature.id}.")
         return 0
     states = {"start": "in_progress", "done": "done", "block": "blocked", "reset": "pending"}
     if args.action in states:
+        before = workunits.find(workunits.load(feature), args.id).get("status", "pending")
         unit = workunits.set_status(feature, args.id, states[args.action],
                                     config.get("quality.require_tests"))
+        if args.action == "start" and before != "in_progress":
+            execution.remember_baseline(config, feature, unit["id"])
         print(f"{unit['id']}: {unit['status']}")
         return 0
     data = workunits.load(feature)
@@ -154,6 +173,21 @@ def wu(args: argparse.Namespace) -> int:
     lines = [f"{u['id']}  {u.get('status', 'pending'):<12} {u['title']}" for u in units]
     _emit(args, units, "\n".join(lines) or "No Work Unit is ready.")
     return 0
+
+
+def _plan_text(report: dict) -> str:
+    lines = [f"Feature:  {report['feature']}",
+             f"Mode:     {report['mode']}",
+             f"Approved: {'yes' if report['approved'] else 'no'}",
+             f"Selected: {', '.join(report['selected']) or 'none'}",
+             f"Reason:   {report['reason']}"]
+    if report["mode"] == "parallel":
+        lines.append("Parallel: unavailable")
+    lines += ["", "Units:"]
+    lines += [f"  - {row['id']}  {row['state']}: {row['reason']}" for row in report["units"]]
+    if report["complete"]:
+        lines += ["", f"Validation: {report['validation'] or 'not run'}"]
+    return "\n".join(lines)
 
 
 # --- verification ----------------------------------------------------------

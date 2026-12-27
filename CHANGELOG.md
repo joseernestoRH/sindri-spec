@@ -22,6 +22,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   si la política de riesgo lo permite. Los controles obligatorios no se pueden quitar.
 - Factory reutiliza la feature SDD, los Work Units y la trazabilidad. Reanudar no duplica artefactos
   y no hace commit, push, merge ni despliegue.
+- `/sindri.implement` acepta `--next`, `--all`, `--resume` y `--parallel`. `sindri wu plan` calcula
+  el orden sin modificar archivos. `sindri wu verify` guarda el resultado real de los comandos.
+- `--parallel` informa olas compatibles y declara que la ejecución paralela no está disponible.
+- Al empezar una Work Unit se registra el árbol sucio previo, para distinguir cambios fuera de alcance.
 
 ### Fixed
 
