@@ -10,7 +10,7 @@
 | `/sindri.clarify` | Tema, opcional | Hasta 5 preguntas; actualiza `spec.md` |
 | `/sindri.plan` | Preferencias, opcional | `plan.md` y, si aportan, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` |
 | `/sindri.tasks` | Preferencias, opcional | `tasks.md` y `work-units.json` |
-| `/sindri.implement` | `WU-001`, opcional | Código y tests |
+| `/sindri.implement` | `WU-001`, `--next`, `--all`, `--resume` o `--parallel` | Código y tests |
 | `/sindri.validate` | | `validation.md` |
 | `/sindri.review` | | `review.md` |
 | `/sindri.deliver` | | `delivery.md` y propuesta de commits |
@@ -95,12 +95,19 @@ la última elegida.
 | `sindri wu next` | Muestra las que se pueden empezar |
 | `sindri wu validate` | Comprueba `work-units.json` |
 | `sindri wu approve` | Registra tu aprobación |
-| `sindri wu start WU-001` | La marca en curso |
+| `sindri wu start WU-001` | La marca en curso y guarda los cambios que ya existían |
 | `sindri wu done WU-001` | La termina y marca sus tareas |
 | `sindri wu block WU-001` | La marca bloqueada |
 | `sindri wu reset WU-001` | La devuelve a pendiente |
+| `sindri wu plan` | Plan de solo lectura. Modos: `--next`, `--all`, `--resume`, `--parallel` |
+| `sindri wu verify WU-001` | Ejecuta los comandos configurados y guarda el código de salida |
+| `sindri wu reconcile` | Ajusta `tasks.md` al estado real de las Work Units |
 
-Admiten `--feature`; `list` y `next`, además, `--json`.
+Admiten `--feature`; `list`, `next`, `plan` y `verify`, además, `--json`.
+
+`--all` recorre las unidades en orden de dependencia. `--resume` continúa la unidad en curso y no
+reinicia una bloqueada. `--parallel` solo informa olas candidatas: la ejecución paralela no está
+disponible en el adaptador de Cursor. Los modos no se combinan.
 
 ### Verificación
 

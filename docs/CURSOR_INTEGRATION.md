@@ -33,6 +33,8 @@ queden iguales después de instalar, actualizar y desinstalar.
   `tasks.md`, `checklist.md`, `review.md`, `delivery.md` o `constitution.md`). Mantén los
   [formatos](COMMANDS.md#artefactos-de-una-feature) que comprueba la CLI.
 - **Comandos**: si editas uno, Sindri deja de actualizarlo. Es mejor crear otro con nombre propio.
+- **Implementación**: `/sindri.implement` sigue haciendo una unidad. `--all` y `--resume` usan
+  `sindri wu plan` y no aprueban el alcance. `--parallel` informa que no hay ejecución aislada.
 
 ## Actualizar
 

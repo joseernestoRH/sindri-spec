@@ -150,6 +150,14 @@ def set_status(feature: Feature, unit_id: str, status: str, require_tests: bool)
     if status == "done" and require_tests and not unit.get("tests") and not unit.get("tests_waived"):
         raise SindriError(f"{unit['id']} declares no tests.",
                           "Add them to 'tests', or explain why not in 'tests_waived'.")
+    if status == "in_progress" and unit.get("status") == "in_progress":
+        return unit
+    if status == "done":
+        from sindri.config import loader
+        from sindri.core.execution import evidence_problem
+        problem = evidence_problem(loader.load(), feature, data, unit)
+        if problem:
+            raise SindriError(problem, "Fix the checks and run `sindri wu verify` again.")
     unit["status"] = status
     _save(feature, data)
     if status == "done":

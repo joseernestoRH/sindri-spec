@@ -149,7 +149,9 @@ Si después cambia el alcance, la aprobación deja de valer y hay que repetirla.
 ```
 
 Implementa el siguiente Work Unit, lo prueba y lo marca como terminado. Repite hasta acabar, o elige
-uno: `/sindri.implement WU-002`. Para ver el avance:
+uno: `/sindri.implement WU-002`. `--all` recorre las unidades aprobadas en orden. `--resume`
+continúa una ejecución interrumpida. `--parallel` solo muestra candidatas: este adaptador no
+ejecuta unidades en paralelo. Para ver el avance:
 
 ```bash
 sindri status

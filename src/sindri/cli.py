@@ -127,8 +127,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--module", help="module, only for constitution")
     p = add(top, "wu", flow.wu, "Manage Work Units", "feature", "json")
     p.add_argument("action", choices=["list", "show", "next", "validate", "approve",
-                                      "start", "done", "block", "reset"])
+                                      "start", "done", "block", "reset", "plan", "verify", "reconcile"])
     p.add_argument("id", nargs="?")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--next", action="store_true", help="plan the next ready Work Unit")
+    modes.add_argument("--all", action="store_true", help="plan every remaining Work Unit in order")
+    modes.add_argument("--resume", action="store_true", help="plan recovery of interrupted Work Units")
+    modes.add_argument("--parallel", action="store_true",
+                       help="plan safe parallel candidates; execution stays unavailable")
     add(top, "status", flow.status, "Show progress and the next step", "feature", "json")
     p = add(top, "check", flow.check, "Verify the artifacts up to a stage", "feature", "json")
     p.add_argument("--stage", choices=STAGES, default="deliver")

@@ -128,6 +128,10 @@ criterios de aceptación, arquitectura y riesgos. Recomienda el workflow
 apropiado y espera mi aprobación antes de implementar.
 ```
 
+Para implementar las Work Units aprobadas, `/sindri.implement` hace la siguiente. `--all` las
+recorre en orden y `--resume` continúa una ejecución interrumpida. `--parallel` solo muestra
+candidatas: este adaptador no ejecuta unidades en paralelo.
+
 Para un sistema completo de varios módulos, Factory es una opción habitual; para un proyecto
 pequeño, SDD puede ser suficiente. La decisión se basa en la evaluación, no únicamente en la frase.
 Si aún no existe el código, algunos avisos de `doctor` sobre rutas y herramientas serán esperables.
