@@ -43,6 +43,7 @@ valor reemplaza al del perfil, clave por clave.
 | `quality.require_code_review` | `true` | Exigir una revisión aprobada |
 | `quality.require_acceptance_criteria` | `true` | Exigir escenarios Given/When/Then |
 | `quality.max_review_iterations` | `5` | Correcciones antes de pedir ayuda (1 a 20) |
+| `quality.max_repair_cycles` | `2` | Ciclos fallidos de una reparación antes de pausar (1 a 20) |
 | `quality.criteria` | `[]` | Criterios de calidad propios |
 | `adaptive.preference` | `auto` | `factory` hace que `sindri route` la proponga cuando la política lo permite |
 | `adaptive.sensitive_paths` | `[]` | Archivos o carpetas que nunca pueden usar ODD |

@@ -26,6 +26,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   el orden sin modificar archivos. `sindri wu verify` guarda el resultado real de los comandos.
 - `--parallel` informa olas compatibles y declara que la ejecución paralela no está disponible.
 - Al empezar una Work Unit se registra el árbol sucio previo, para distinguir cambios fuera de alcance.
+- `/sindri.fix` repara un defecto del alcance aprobado sin crear otra Work Unit. Una aprobación nueva
+  congela requisitos, escenarios y archivos. Tras dos ciclos fallidos, la reparación se pausa.
 
 ### Fixed
 

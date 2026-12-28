@@ -116,8 +116,9 @@ def is_approved(data: dict[str, Any]) -> bool:
 
 def approve(feature: Feature) -> dict[str, Any]:
     data = load(feature)
+    from sindri.core.scope import freeze
     data["approval"] = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                        "digest": digest(data)}
+                        "digest": digest(data), **freeze(feature, data)}
     _save(feature, data)
     return data
 

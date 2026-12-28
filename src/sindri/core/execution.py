@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from sindri.config.loader import Config
-from sindri.core import features, git, runner, trace, workunits
+from sindri.core import features, git, runner, scope, trace, workunits
 from sindri.core.paths import safe_join
 from sindri.core.workflows import record as workflow_record
 from sindri.errors import SindriError
@@ -116,7 +116,9 @@ def verify(config: Config, feature: features.Feature, unit_id: str, quiet: bool 
         results.append({"command": step.command, "module": step.module, "exit": ran.code})
     passed = all(item["exit"] == 0 for item in results)
     record = {"id": unit["id"], "digest": workunits.digest(data), "fingerprint": fingerprint(config, feature, unit),
-              "passed": passed, "steps": results}
+              "revision": git.output(config.root, "rev-parse", "HEAD") or "none",
+              "passed": passed,
+              "steps": [{**item, "test": item["command"]} for item in results]}
     _write_evidence(feature, record)
     return record
 
@@ -306,6 +308,10 @@ def _gates(config: Config, feature: features.Feature) -> None:
     if report.errors:
         raise SindriError("The feature is not ready to implement:\n" +
                           "\n".join(f"  - {item}" for item in report.errors))
+    data = workunits.load_optional(feature)
+    problem = scope.drift(feature, data) if data and workunits.is_approved(data) else None
+    if problem:
+        raise SindriError(problem, "Use /sindri.amend and approve the new scope.")
     workflow_id = workflow_record.selected(config)
     if not workflow_id:
         return

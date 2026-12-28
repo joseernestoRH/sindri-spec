@@ -11,6 +11,7 @@
 | `/sindri.plan` | Preferencias, opcional | `plan.md` y, si aportan, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` |
 | `/sindri.tasks` | Preferencias, opcional | `tasks.md` y `work-units.json` |
 | `/sindri.implement` | `WU-001`, `--next`, `--all`, `--resume` o `--parallel` | Código y tests |
+| `/sindri.fix` | `F-001`, `--all` o `--resume` | Reparación dentro del alcance aprobado |
 | `/sindri.validate` | | `validation.md` |
 | `/sindri.review` | | `review.md` |
 | `/sindri.deliver` | | `delivery.md` y propuesta de commits |
@@ -108,6 +109,21 @@ Admiten `--feature`; `list`, `next`, `plan` y `verify`, además, `--json`.
 `--all` recorre las unidades en orden de dependencia. `--resume` continúa la unidad en curso y no
 reinicia una bloqueada. `--parallel` solo informa olas candidatas: la ejecución paralela no está
 disponible en el adaptador de Cursor. Los modos no se combinan.
+
+### Reparación
+
+| Comando | Qué hace |
+|---|---|
+| `sindri fix record` | Guarda un hallazgo clasificado. Opciones: `--finding`, `--class`, `--wu`, `--requirement`, `--accept`, `--summary`, `--path` |
+| `sindri fix plan` | Plan de solo lectura. Opciones: id, `--resume`, `--json` |
+| `sindri fix start FX-001` | Empieza la reparación y marca review y validación como obsoletos |
+| `sindri fix verify FX-001` | Ejecuta los comandos y guarda la evidencia |
+| `sindri fix done FX-001` | Cierra la reparación si la evidencia sigue vigente |
+| `sindri fix fail FX-001` | Cuenta un ciclo fallido. Al llegar al tope, pausa |
+| `sindri fix status` | Lista las reparaciones |
+
+Un defecto del alcance aprobado no crea otra Work Unit ni pide aprobar de nuevo el mismo alcance.
+Un cambio de alcance sigue en `/sindri.amend`. ODD no usa esta reparación.
 
 ### Verificación
 

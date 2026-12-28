@@ -11,7 +11,7 @@ from typing import Any, Optional
 from sindri.commands.project import _dump
 from sindri.config import loader, profiles
 from sindri.core import (benchmark, budget, changelog, context, execution, features, git, metrics,
-                         routing, runner, templates, trace, workflows, workunits)
+                         repair, routing, runner, scope, templates, trace, workflows, workunits)
 from sindri.core.workflows import record as workflow_record
 from sindri.core.paths import STATE_DIR, atomic_write, find_root, safe_join
 from sindri.errors import SindriError
@@ -204,6 +204,46 @@ def _odd(config: loader.Config, feature: Optional[str]) -> Optional[dict[str, An
     return None
 
 
+def fix(args: argparse.Namespace) -> int:
+    config = loader.load()
+    repair._odd(config)
+    feature = features.current(config, args.feature)
+    if args.action == "record":
+        files = [{"path": path, "action": args.file_action} for path in (args.path or [])]
+        item = repair.record(config, feature, {
+            "finding": args.finding, "class": args.finding_class, "wu": args.wu,
+            "requirement": args.requirement, "acceptance": args.accept, "summary": args.summary,
+            "files": files})
+        _emit(args, item, f"{item['id']} {item['finding']}: {item['status']}")
+        return 0
+    if args.action == "plan":
+        report = repair.plan(config, feature, args.id, args.resume)
+        _emit(args, report, f"Selected: {', '.join(report['selected']) or 'none'}\nReason: {report['reason']}")
+        return 1 if report["paused"] or not report["approved"] else 0
+    if args.action in ("start", "verify", "done", "fail") and not args.id:
+        raise SindriError(f"`sindri fix {args.action}` needs a repair or finding id.")
+    if args.action == "start":
+        item = repair.start(config, feature, args.id)
+        print(f"{item['id']}: {item['status']}")
+        return 0
+    if args.action == "verify":
+        record_ = repair.verify(config, feature, args.id, quiet=getattr(args, "json", False))
+        _emit(args, record_, f"{record_['id']}: checks {'PASSED' if record_['passed'] else 'FAILED'}")
+        return 0 if record_["passed"] else 1
+    if args.action == "done":
+        item = repair.done(config, feature, args.id)
+        print(f"{item['id']}: {item['status']}")
+        return 0
+    if args.action == "fail":
+        item = repair.fail(config, feature, args.id)
+        print(f"{item['id']}: {item['status']} ({item['cycles']} cycles)")
+        return 1 if item["status"] == "blocked" else 0
+    store = repair.load_optional(feature)
+    _emit(args, store, "\n".join(f"{row['id']}  {row['status']:<12} {row['finding']}" for row in store["repairs"])
+          or "There are no repairs.")
+    return 0
+
+
 def check(args: argparse.Namespace) -> int:
     config = loader.load()
     odd = _odd(config, args.feature)
@@ -237,10 +277,12 @@ def matrix(args: argparse.Namespace) -> int:
         _emit(args, rows, "\n".join(lines))
         return 0
     rows = trace.check(config, features.current(config, args.feature), "tasks").matrix
-    lines = ["| Requirement | Tasks | Work Units | Files | Tests | Done |", "|---|---|---|---|---|---|"]
+    lines = ["| Requirement | Tasks | Work Units | Files | Tests | Evidence | Done |",
+             "|---|---|---|---|---|---|---|"]
     for row in rows:
         cells = [", ".join(row[k]) or "-" for k in ("tasks", "work_units", "files", "tests")]
-        lines.append(f"| {row['requirement']} | {' | '.join(cells)} | {'yes' if row['done'] else 'no'} |")
+        lines.append(f"| {row['requirement']} | {' | '.join(cells)} | {row.get('evidence', 'none')} | "
+                     f"{'yes' if row['done'] else 'no'} |")
     _emit(args, rows, "\n".join(lines))
     return 0
 
@@ -282,6 +324,8 @@ def validate(args: argparse.Namespace) -> int:
     passed = all(r.code == 0 for r in results) and (report is None or report.ok)
     if feature and report:
         atomic_write(feature.path("validation.md"), _validation(feature.id, results, report, passed))
+        if passed and trace.review_status(feature) == "APPROVED":
+            scope.clear_stale(feature)
         print(f"\nReport: {feature.path('validation.md')}")
         for error in report.errors:
             print(f"  error: {error}")

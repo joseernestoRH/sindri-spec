@@ -1,13 +1,14 @@
 """Traceability: requirement -> task -> Work Unit -> file -> test, plus stage gates."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from sindri.config.loader import Config
-from sindri.core import workunits
+from sindri.core import repair, scope, workunits
 from sindri.core.features import Feature
 from sindri.core.paths import safe_join
 
@@ -57,6 +58,13 @@ def check(config: Config, feature: Feature, stage: str = "deliver") -> Report:
         _check_document(feature, "plan.md", report)
     if level >= STAGES.index("tasks"):
         _check_tasks(config, feature, sorted(set(_REQ_DEF.findall(spec))), report, level)
+    if level >= STAGES.index("implement"):
+        data = workunits.load_optional(feature)
+        problem = scope.drift(feature, data) if data else None
+        if problem:
+            report.errors.append(problem)
+        for unit_id in repair.open_blockers(feature):
+            report.errors.append(f"{unit_id}: repair is not finished")
     if level >= STAGES.index("review") and config.get("quality.require_code_review"):
         status = review_status(feature)
         if status != "APPROVED":
@@ -64,6 +72,10 @@ def check(config: Config, feature: Feature, stage: str = "deliver") -> Report:
     if level >= STAGES.index("deliver"):
         _check_document(feature, "delivery.md", report)
         _check_validation(feature, report)
+        stale = scope.acceptance_stale(feature)
+        if stale:
+            report.errors.append(stale)
+        _check_evidence(config, feature, report)
     return report
 
 
@@ -137,10 +149,13 @@ def _check_tasks(config: Config, feature: Feature, requirements: list[str], repo
         owners = [u for u in units if req in u.get("requirements", []) or set(tasks) & set(u.get("tasks", []))]
         if not tasks and not owners:
             report.errors.append(f"{req}: no task or Work Unit covers it")
+        tests = sorted({t for u in owners for t in u.get("tests", [])})
         report.matrix.append({
             "requirement": req, "tasks": tasks, "work_units": [u["id"] for u in owners],
             "files": sorted({f["path"] for u in owners for f in u["files"]}),
-            "tests": sorted({t for u in owners for t in u.get("tests", [])}),
+            "tests": tests,
+            "scenarios": scope.scenarios(read(feature.path("spec.md"))),
+            "evidence": _evidence_label(config, feature, owners),
             "done": bool(owners) and all(u.get("status") == "done" for u in owners),
         })
 
@@ -165,3 +180,43 @@ def _check_validation(feature: Feature, report: Report) -> None:
     match = _STATUS.search(read(feature.path("validation.md")))
     if not match or match[1] != "PASSED":
         report.errors.append("validation.md: run `sindri validate` until it passes")
+
+
+def _evidence_label(config: Config, feature: Feature, owners: list[dict[str, Any]]) -> str:
+    labels = []
+    for unit in owners:
+        path = feature.path("evidence") / f"{unit['id']}.json"
+        if not path.is_file():
+            labels.append("none")
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            labels.append("unreadable")
+            continue
+        labels.append("passed" if record.get("passed") else "failed")
+    if not labels:
+        return "none"
+    if any(item != "passed" for item in labels):
+        return "incomplete"
+    return "passed"
+
+
+def _check_evidence(config: Config, feature: Feature, report: Report) -> None:
+    data = workunits.load_optional(feature)
+    if not data or "contract" not in (data.get("approval") or {}):
+        return
+    approval = data["approval"]
+    if approval.get("scenarios") != scope.scenarios(read(feature.path("spec.md"))):
+        report.errors.append("approved scenarios changed")
+    for unit in data["work_units"]:
+        path = feature.path("evidence") / f"{unit['id']}.json"
+        if not path.is_file():
+            continue
+        from sindri.core.execution import evidence_problem
+        problem = evidence_problem(config, feature, data, unit)
+        if problem:
+            report.errors.append(problem)
+    for row in report.matrix:
+        if row["requirement"] and not row["tests"]:
+            report.errors.append(f"{row['requirement']}: required scenario evidence is missing")

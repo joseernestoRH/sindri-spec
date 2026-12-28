@@ -130,7 +130,8 @@ apropiado y espera mi aprobación antes de implementar.
 
 Para implementar las Work Units aprobadas, `/sindri.implement` hace la siguiente. `--all` las
 recorre en orden y `--resume` continúa una ejecución interrumpida. `--parallel` solo muestra
-candidatas: este adaptador no ejecuta unidades en paralelo.
+candidatas: este adaptador no ejecuta unidades en paralelo. Si la revisión encuentra un defecto del
+alcance ya aprobado, `/sindri.fix` lo repara sin crear otra Work Unit ni mover el criterio de aceptación.
 
 Para un sistema completo de varios módulos, Factory es una opción habitual; para un proyecto
 pequeño, SDD puede ser suficiente. La decisión se basa en la evaluación, no únicamente en la frase.
