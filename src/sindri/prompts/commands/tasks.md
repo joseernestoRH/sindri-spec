@@ -49,7 +49,7 @@ Only write `tasks.md` and `work-units.json`. Do not write source code.
    - `depends_on` only lists real dependencies. `module` is optional, for monorepos.
    - A unit without tests needs `"tests_waived": "<reason>"`.
    - Do not add `status` or `approval`: the CLI manages them.
-   - Write `scenarios.json` mapping each approved Given/When/Then scenario to its requirement, the tests that prove it, and `"relevance": "reviewed"`.
+   - Write `scenarios.json` mapping each approved Given/When/Then scenario to its requirement, the tests that prove it, `"relevance": "reviewed"`, and a recorded `status` of `passed` linked to the Work Unit evidence, or `manual` with verified notes. `skipped`, `failed` and `unverified` block delivery.
 7. Run `sindri wu validate` and `sindri check --stage tasks`, and fix what they report.
 8. Show the units in order, with files, dependencies and acceptance, and ask the user to approve
    them. Only after an explicit yes, run `sindri wu approve`. Any later change to the scope

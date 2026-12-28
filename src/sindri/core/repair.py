@@ -52,8 +52,17 @@ def record(config: Config, feature: features.Feature, finding: dict[str, Any]) -
         existing["acceptance"] = item["acceptance"]
         existing["summary"] = item["summary"]
         existing["files"] = item["files"]
-        existing["status"] = "deferred" if item["class"] == "non_blocking" else "open"
-        existing.setdefault("history", []).append({"event": "recurred", "class": item["class"]})
+        existing["cycles"] = int(existing.get("cycles") or 0) + 1
+        existing.setdefault("history", []).append(
+            {"event": "recurred", "class": item["class"], "cycles": existing["cycles"]})
+        limit = int(config.get("quality.max_repair_cycles"))
+        if item["class"] == "non_blocking":
+            existing["status"] = "deferred"
+        elif existing["cycles"] >= limit:
+            existing["status"] = "blocked"
+            _report(config, feature, existing)
+        else:
+            existing["status"] = "open"
         _save(feature, store)
         return existing
     item["id"] = _next_id(store)

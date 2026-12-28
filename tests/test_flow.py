@@ -43,7 +43,8 @@ def test_complete_flow(flow):
     approval = json.loads(flow.read(f"{FEATURE}/work-units.json"))["approval"]
     flow.write(f"{FEATURE}/scenarios.json", json.dumps({
         "scenarios": [{"text": text, "requirement": "FR-001",
-                       "tests": ["tests/test_transfer.py"], "relevance": "reviewed"}
+                       "tests": ["tests/test_transfer.py"], "relevance": "reviewed",
+                       "status": "passed", "evidence": {"wu": "WU-001", "status": "passed"}}
                       for text in approval.get("scenarios") or []]
     }))
     assert "- [x] T001" in flow.read(f"{FEATURE}/tasks.md")

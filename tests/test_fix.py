@@ -45,7 +45,8 @@ def ready(project):
     approval = json.loads(project.read(f"{FEATURE}/work-units.json"))["approval"]
     project.write(f"{FEATURE}/scenarios.json", json.dumps({
         "scenarios": [{"text": text, "requirement": "FR-001",
-                       "tests": ["tests/test_ingest.py"], "relevance": "reviewed"}
+                       "tests": ["tests/test_ingest.py"], "relevance": "reviewed",
+                       "status": "passed", "evidence": {"wu": "WU-001", "status": "passed"}}
                       for text in approval.get("scenarios") or []]
     }))
     project.run("validate")

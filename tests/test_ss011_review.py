@@ -52,6 +52,8 @@ def write_mapping(project, text=None):
             "requirement": "FR-001",
             "tests": ["tests/test_ingest.py"],
             "relevance": "reviewed",
+            "status": "passed",
+            "evidence": {"wu": "WU-001", "status": "passed"},
         } for scenario in scenarios]
     }))
 
@@ -346,6 +348,112 @@ def test_two_work_units_sharing_a_file_can_be_revalidated(project):
     project.run("check", "--stage", "deliver")
 
 
+def test_module_evidence_uses_the_work_unit_module(project):
+    python = sys.executable.replace("\\", "/")
+    project.write("sindri.yaml", """
+version: 1
+modules:
+  - name: backend
+    path: backend
+    commands:
+      test: '"%s" -c "print(1)"'
+  - name: frontend
+    path: frontend
+    commands:
+      test: '"%s" -c "print(2)"'
+""" % (python, python))
+    project.write("backend/src/api.py", "VALUE = 1\n")
+    project.write("frontend/src/app.py", "VALUE = 2\n")
+    project.run("feature", "new", "Ingest", "--no-branch")
+    project.write(f"{FEATURE}/spec.md", SPEC)
+    project.write(f"{FEATURE}/plan.md", PLAN)
+    project.write(f"{FEATURE}/tasks.md", "- [ ] T001 Reject a foreign tenant (FR-001)\n")
+    project.write(f"{FEATURE}/work-units.json", json.dumps({"work_units": [unit(
+        module="backend",
+        files=[{"path": "backend/src/api.py", "action": "modify"}],
+        tests=["backend/tests/test_api.py"])]}))
+    project.run("wu", "approve")
+    project.run("wu", "start", "WU-001")
+    project.write("backend/src/api.py", "VALUE = 3\n")
+    project.write("backend/tests/test_api.py", "def test_api():\n    assert 1 + 1 == 2\n")
+    verified = project.json("wu", "verify", "WU-001")
+    assert verified["passed"] is True
+    assert [step["module"] for step in verified["steps"]] == ["backend"]
+    assert all(step["command"].endswith('print(1)"') or "print(1)" in step["command"]
+               for step in verified["steps"])
+    project.run("wu", "done", "WU-001")
+    approval = json.loads(project.read(f"{FEATURE}/work-units.json"))["approval"]
+    project.write(f"{FEATURE}/scenarios.json", json.dumps({
+        "scenarios": [{"text": text, "requirement": "FR-001",
+                       "tests": ["backend/tests/test_api.py"], "relevance": "reviewed",
+                       "status": "passed", "evidence": {"wu": "WU-001", "status": "passed"}}
+                      for text in approval.get("scenarios") or []]
+    }))
+    project.write(f"{FEATURE}/review.md", "# Review\n\n**Status**: APPROVED\n")
+    project.write(f"{FEATURE}/delivery.md", "# Delivery\n")
+    project.run("validate")
+    project.run("check", "--stage", "deliver")
+    project.write("sindri.yaml", """
+version: 1
+modules:
+  - name: backend
+    path: backend
+    commands:
+      test: '"%s" -c "print(9)"'
+  - name: frontend
+    path: frontend
+    commands:
+      test: '"%s" -c "print(2)"'
+""" % (python, python))
+    out = project.run("check", "--stage", "deliver", code=1)
+    assert "command" in out
+
+
+def test_skipped_or_unverified_scenario_evidence_blocks_delivery(ready):
+    path = f"{FEATURE}/scenarios.json"
+    data = json.loads(ready.read(path))
+    data["scenarios"][0]["status"] = "skipped"
+    ready.write(path, json.dumps(data))
+    out = ready.run("check", "--stage", "deliver", code=1)
+    assert "scenario" in out
+    data["scenarios"][0]["status"] = "unverified"
+    ready.write(path, json.dumps(data))
+    out = ready.run("check", "--stage", "deliver", code=1)
+    assert "scenario" in out
+    data["scenarios"][0]["status"] = "passed"
+    data["scenarios"][0]["evidence"] = {"wu": "WU-001", "status": "passed"}
+    ready.write(path, json.dumps(data))
+    ready.run("check", "--stage", "deliver")
+
+
+def test_recurrence_after_done_consumes_cycles_until_the_limit(ready):
+    repair_ok(ready)
+    record(ready)
+    first = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"][0]
+    assert first["id"] == "FX-001"
+    assert first["cycles"] == 1
+    assert first["status"] == "open"
+    ready.run("fix", "record", "--finding", "F-001", "--class", "in_scope", "--wu", "WU-001",
+              "--requirement", "FR-001", "--accept", "Foreign tenant is rejected",
+              "--summary", "Happy path ignores the tenant", "--path", "src/ingest.py",
+              "--path", "tests/test_ingest.py")
+    again = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"]
+    assert len(again) == 1 and again[0]["cycles"] == 1
+    ready.run("fix", "start", "FX-001")
+    ready.write("src/ingest.py", "def accept(tenant, owner):\n    return tenant == owner\n")
+    ready.write("tests/test_ingest.py", real_test())
+    ready.run("fix", "verify", "FX-001")
+    ready.run("fix", "done", "FX-001")
+    record(ready)
+    blocked = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"]
+    assert len(blocked) == 1
+    assert blocked[0]["cycles"] == 2
+    assert blocked[0]["status"] == "blocked"
+    assert "PAUSED" in ready.read(f"{FEATURE}/convergence.md")
+    assert len(json.loads(ready.read(f"{FEATURE}/work-units.json"))["work_units"]) == 1
+    ready.run("fix", "start", "FX-001", code=1)
+
+
 def test_recurring_finding_keeps_history_and_targets_the_active_repair(ready):
     repair_ok(ready)
     first = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"][0]
@@ -354,14 +462,16 @@ def test_recurring_finding_keeps_history_and_targets_the_active_repair(ready):
     store = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"]
     assert len(store) == 1
     assert store[0]["id"] == "FX-001"
-    assert store[0]["cycles"] == first["cycles"]
+    assert store[0]["cycles"] == first["cycles"] + 1
     assert any(event.get("event") == "done" for event in store[0]["history"])
     ready.run("fix", "start", "F-001")
     active = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"][0]
     assert active["status"] == "in_progress"
-    ready.run("fix", "fail", "F-001")
+    assert active["id"] == "FX-001"
+    ready.run("fix", "fail", "F-001", code=1)
     failed = json.loads(ready.read(f"{FEATURE}/repairs.json"))["repairs"][0]
-    assert failed["cycles"] == first["cycles"] + 1
+    assert failed["cycles"] == 2
+    assert failed["status"] == "blocked"
 
 
 def test_unresolved_scope_change_blocks_delivery(ready):

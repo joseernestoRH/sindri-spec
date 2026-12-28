@@ -214,7 +214,6 @@ def _check_evidence(config: Config, feature: Feature, report: Report) -> None:
         report.errors.append("approved scenarios changed")
     from sindri.core.execution import evidence_problem
     from sindri.core import runner
-    current_tests = {step.command for step in runner.plan(config, "test")}
     for unit in data["work_units"]:
         path = feature.path("evidence") / f"{unit['id']}.json"
         if not path.is_file():
@@ -229,21 +228,25 @@ def _check_evidence(config: Config, feature: Feature, report: Report) -> None:
         except json.JSONDecodeError:
             report.errors.append(f"{unit['id']} has unreadable evidence.")
             continue
-        recorded = {step.get("command") for step in record.get("steps") or [] if isinstance(step, dict)}
-        if current_tests and not current_tests <= recorded:
+        expected = {(step.module, step.name, step.command)
+                    for step in runner.plan(config, "test", unit.get("module"))}
+        recorded = {(step.get("module"), step.get("name") or "test", step.get("command"))
+                    for step in record.get("steps") or [] if isinstance(step, dict)}
+        if expected and not expected <= recorded:
             report.errors.append(f"{unit['id']} evidence does not match the current test command.")
-        if config.get("quality.require_tests") and not any(
-                isinstance(step, dict) and step.get("name") == "test" for step in record.get("steps") or []):
-            if not any(isinstance(step, dict) and step.get("command") in current_tests
-                       for step in record.get("steps") or []):
-                report.errors.append(f"{unit['id']} evidence has no required test command.")
-    _check_scenarios(feature, approval, report)
+        if config.get("quality.require_tests") and not unit.get("tests_waived") and not any(
+                isinstance(step, dict) and (step.get("name") == "test" or step.get("command") in
+                                            {item[2] for item in expected})
+                for step in record.get("steps") or []):
+            report.errors.append(f"{unit['id']} evidence has no required test command.")
+    _check_scenarios(config, feature, data, approval, report)
     for row in report.matrix:
         if row["requirement"] and not row["tests"]:
             report.errors.append(f"{row['requirement']}: required scenario evidence is missing")
 
 
-def _check_scenarios(feature: Feature, approval: dict[str, Any], report: Report) -> None:
+def _check_scenarios(config: Config, feature: Feature, units: dict[str, Any],
+                     approval: dict[str, Any], report: Report) -> None:
     approved = approval.get("scenarios") or []
     if not approved:
         return
@@ -252,11 +255,11 @@ def _check_scenarios(feature: Feature, approval: dict[str, Any], report: Report)
         report.errors.append("scenario mapping is missing")
         return
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        mapped = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         report.errors.append("scenarios.json is unreadable")
         return
-    rows = data.get("scenarios") if isinstance(data, dict) else None
+    rows = mapped.get("scenarios") if isinstance(mapped, dict) else None
     if not isinstance(rows, list):
         report.errors.append("scenario mapping is missing")
         return
@@ -273,6 +276,45 @@ def _check_scenarios(feature: Feature, approval: dict[str, Any], report: Report)
         missing = [test for test in tests if not _test_exists(feature, test)]
         if missing:
             report.errors.append("scenario test is missing: " + ", ".join(missing))
+            continue
+        status = row.get("status")
+        if status not in ("passed", "manual"):
+            report.errors.append(f"scenario evidence is {status or 'unverified'}: {scenario}")
+            continue
+        if status == "manual":
+            manual = row.get("manual") if isinstance(row.get("manual"), dict) else {}
+            if manual.get("verified") is not True or not str(manual.get("note") or "").strip():
+                report.errors.append(f"scenario manual evidence is unverified: {scenario}")
+            continue
+        if not _scenario_execution(config, feature, units, row):
+            report.errors.append(f"scenario evidence is not linked to a current passing test: {scenario}")
+
+
+def _scenario_execution(config: Config, feature: Feature, units: dict[str, Any],
+                        row: dict[str, Any]) -> bool:
+    from sindri.core.execution import evidence_problem
+    link = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+    unit_id = str(link.get("wu") or "")
+    if not unit_id:
+        return False
+    try:
+        unit = workunits.find(units, unit_id)
+    except Exception:
+        return False
+    if evidence_problem(config, feature, units, unit):
+        return False
+    path = feature.path("evidence") / f"{unit['id']}.json"
+    if not path.is_file():
+        return False
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    if not record.get("passed"):
+        return False
+    declared = set(unit.get("tests") or [])
+    mapped = set(row.get("tests") or [])
+    return bool(mapped) and mapped <= declared and link.get("status") == "passed"
 
 
 def _test_exists(feature: Feature, test: str) -> bool:

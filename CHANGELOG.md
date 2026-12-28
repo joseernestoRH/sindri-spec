@@ -40,6 +40,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   revisión de relevancia. Una unidad ya terminada se puede revalidar sin cambiar la aprobación.
 - Un hallazgo que reaparece conserva su historial y sus ciclos. Un cambio de alcance sin disponer
   bloquea la entrega. `sindri fix plan` acepta `--all` y un hallazgo todavía no registrado.
+- La entrega compara el comando de prueba del módulo de cada Work Unit. Un escenario omitido,
+  fallido o sin evidencia vigente bloquea. Una recurrencia tras cerrar la reparación consume un ciclo.
 - `adaptive.workflow` ya no sustituye la estrategia decidida. Un preset de Factory configurado no
   impide ODD cuando la política lo permite.
 - El escalamiento de ODD a SDD vuelve a continuar en la feature existente, con el preset
