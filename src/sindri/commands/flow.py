@@ -217,10 +217,10 @@ def fix(args: argparse.Namespace) -> int:
         _emit(args, item, f"{item['id']} {item['finding']}: {item['status']}")
         return 0
     if args.action == "plan":
-        report = repair.plan(config, feature, args.id, args.resume)
+        report = repair.plan(config, feature, args.id, args.resume, getattr(args, "all", False))
         _emit(args, report, f"Selected: {', '.join(report['selected']) or 'none'}\nReason: {report['reason']}")
         return 1 if report["paused"] or not report["approved"] else 0
-    if args.action in ("start", "verify", "done", "fail") and not args.id:
+    if args.action in ("start", "verify", "done", "fail", "defer") and not args.id:
         raise SindriError(f"`sindri fix {args.action}` needs a repair or finding id.")
     if args.action == "start":
         item = repair.start(config, feature, args.id)
@@ -238,6 +238,10 @@ def fix(args: argparse.Namespace) -> int:
         item = repair.fail(config, feature, args.id)
         print(f"{item['id']}: {item['status']} ({item['cycles']} cycles)")
         return 1 if item["status"] == "blocked" else 0
+    if args.action == "defer":
+        item = repair.defer(config, feature, args.id)
+        print(f"{item['id']}: {item['status']}")
+        return 0
     store = repair.load_optional(feature)
     _emit(args, store, "\n".join(f"{row['id']}  {row['status']:<12} {row['finding']}" for row in store["repairs"])
           or "There are no repairs.")

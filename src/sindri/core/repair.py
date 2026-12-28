@@ -17,6 +17,7 @@ CLASSES = ("in_scope", "scope_change", "non_blocking")
 STATUSES = ("open", "in_progress", "done", "blocked", "deferred")
 FINDING_RE = re.compile(r"^F-\d{3,}$")
 REPAIR_RE = re.compile(r"^FX-\d{3,}$")
+ACTIVE = ("open", "in_progress", "blocked")
 
 
 def load_optional(feature: features.Feature) -> dict[str, Any]:
@@ -41,9 +42,19 @@ def record(config: Config, feature: features.Feature, finding: dict[str, Any]) -
     if problems:
         raise SindriError("The finding cannot be recorded:\n" + "\n".join(f"  - {p}" for p in problems))
     store = load_optional(feature)
-    existing = next((row for row in store["repairs"] if row["finding"] == item["finding"]
-                     and row["status"] not in ("done", "deferred")), None)
+    existing = _match(store, item["finding"])
+    if existing and existing["status"] in ACTIVE:
+        return existing
     if existing:
+        existing["class"] = item["class"]
+        existing["wu"] = item["wu"]
+        existing["requirement"] = item["requirement"]
+        existing["acceptance"] = item["acceptance"]
+        existing["summary"] = item["summary"]
+        existing["files"] = item["files"]
+        existing["status"] = "deferred" if item["class"] == "non_blocking" else "open"
+        existing.setdefault("history", []).append({"event": "recurred", "class": item["class"]})
+        _save(feature, store)
         return existing
     item["id"] = _next_id(store)
     item["status"] = "deferred" if item["class"] == "non_blocking" else "open"
@@ -55,24 +66,24 @@ def record(config: Config, feature: features.Feature, finding: dict[str, Any]) -
 
 
 def plan(config: Config, feature: features.Feature, finding: Optional[str] = None,
-         resume: bool = False) -> dict[str, Any]:
+         resume: bool = False, all_repairs: bool = False) -> dict[str, Any]:
     _odd(config)
-    execution._branch(config, feature)
+    _branch(config, feature)
     data = workunits.load(feature)
     store = load_optional(feature)
     repairs = store["repairs"]
     blocked = [row for row in repairs if row["status"] == "blocked"]
     active = [row for row in repairs if row["status"] == "in_progress"]
     chosen = []
+    reason = "No open repair."
     if finding:
         chosen = [row for row in repairs if row["finding"] == finding.upper() or row["id"] == finding.upper()]
         if not chosen:
-            raise SindriError(f"{finding} is not a recorded finding.")
+            reason = f"Record {finding.upper()} before planning it."
     elif resume or active:
         chosen = active[:1] or [row for row in repairs if row["status"] == "open"][:1]
     else:
         chosen = [row for row in repairs if row["status"] == "open"]
-    reason = "No open repair."
     if blocked:
         reason = "Repair paused after repeated failed cycles. Read convergence.md."
         chosen = []
@@ -84,11 +95,14 @@ def plan(config: Config, feature: features.Feature, finding: Optional[str] = Non
         chosen = []
     elif chosen:
         reason = "Resume the repair in progress." if chosen[0]["status"] == "in_progress" else "Open in-scope repair."
+    selected = [row["id"] for row in chosen if row["class"] == "in_scope" and row["status"] in ("open", "in_progress")]
+    if not all_repairs and not finding and not resume and not active:
+        selected = selected[:1]
     return {
         "feature": feature.id,
         "approved": workunits.is_approved(data),
         "paused": bool(blocked),
-        "selected": [row["id"] for row in chosen if row["class"] == "in_scope" and row["status"] in ("open", "in_progress")],
+        "selected": selected,
         "reason": reason,
         "repairs": repairs,
         "units": len(data["work_units"]),
@@ -125,17 +139,23 @@ def verify(config: Config, feature: features.Feature, repair_id: str, quiet: boo
     if item["status"] != "in_progress":
         raise SindriError(f"{item['id']} is not in progress.")
     _scope_check(config, feature, item)
+    _action_check(config, item)
     unit = workunits.find(workunits.load(feature), item["wu"])
     steps = [step for name in runner.QUALITY_ORDER for step in runner.plan(config, name, unit.get("module"))]
-    if config.get("quality.require_tests") and not steps:
+    if config.get("quality.require_tests") and not any(step.name == "test" for step in steps):
+        raise SindriError("A test command is required, but none is defined.",
+                          "Add commands.test to sindri.yaml.")
+    if not steps:
         raise SindriError("A test command is required, but none is defined.")
     results = []
     for step in steps:
         print(f"$ {step.command}   ({step.label}, in {step.cwd})",
               file=sys.stderr if quiet else sys.stdout, flush=True)
         ran = runner.run(step)
-        results.append({"command": step.command, "module": step.module, "exit": ran.code, "test": step.command})
-    passed = bool(results) and all(row["exit"] == 0 for row in results)
+        results.append({"command": step.command, "module": step.module, "exit": ran.code,
+                        "name": step.name, "test": step.command})
+    passed = bool(results) and all(row["exit"] == 0 for row in results) and any(
+        row.get("name") == "test" for row in results)
     record_ = {"id": item["id"], "finding": item["finding"], "wu": item["wu"],
                "fingerprint": _fingerprint(config, feature, item),
                "revision": git.output(config.root, "rev-parse", "HEAD") or "none",
@@ -157,6 +177,8 @@ def done(config: Config, feature: features.Feature, repair_id: str) -> dict[str,
     item = _find(store, repair_id)
     if item["status"] != "in_progress":
         raise SindriError(f"{item['id']} is not in progress.")
+    _scope_check(config, feature, item)
+    _action_check(config, item)
     problem = evidence_problem(config, feature, item)
     if problem:
         raise SindriError(problem, "Fix the checks and run `sindri fix verify` again.")
@@ -182,6 +204,19 @@ def fail(config: Config, feature: features.Feature, repair_id: str) -> dict[str,
     return item
 
 
+def defer(config: Config, feature: features.Feature, repair_id: str) -> dict[str, Any]:
+    _ready(config, feature)
+    store = load_optional(feature)
+    item = _find(store, repair_id)
+    if item["class"] == "in_scope":
+        raise SindriError(f"{item['id']} is in scope and cannot be deferred.",
+                          "Repair it, or record a scope change and use /sindri.amend.")
+    item["status"] = "deferred"
+    item.setdefault("history", []).append({"event": "deferred"})
+    _save(feature, store)
+    return item
+
+
 def evidence_problem(config: Config, feature: features.Feature, item: dict[str, Any]) -> Optional[str]:
     path = feature.path("evidence") / f"{item['id']}.json"
     if not path.is_file():
@@ -199,13 +234,35 @@ def evidence_problem(config: Config, feature: features.Feature, item: dict[str, 
 
 def open_blockers(feature: features.Feature) -> list[str]:
     store = load_optional(feature)
-    return [row["id"] for row in store["repairs"]
-            if row.get("class") == "in_scope" and row.get("status") in ("open", "in_progress", "blocked")]
+    blocked = []
+    for row in store["repairs"]:
+        if row.get("class") == "in_scope" and row.get("status") in ("open", "in_progress", "blocked"):
+            blocked.append(row["id"])
+        elif row.get("class") == "scope_change" and row.get("status") in ("open", "in_progress", "blocked"):
+            blocked.append(row["id"])
+    return blocked
+
+
+def delivery_problems(config: Config, feature: features.Feature) -> list[str]:
+    problems = []
+    store = load_optional(feature)
+    for item in store["repairs"]:
+        if item.get("status") == "in_progress":
+            try:
+                _scope_check(config, feature, item)
+            except SindriError as exc:
+                problems.append(str(exc))
+        if item.get("status") == "done":
+            problem = evidence_problem(config, feature, item)
+            if problem:
+                problems.append(problem)
+    return problems
 
 
 def _guard(config: Config, feature: features.Feature) -> None:
     _odd(config)
     _ready(config, feature)
+    _workflow(config, feature)
     data = workunits.load(feature)
     if not workunits.is_approved(data):
         raise SindriError("The Work Units are not approved, or changed after the approval.",
@@ -219,10 +276,31 @@ def _guard(config: Config, feature: features.Feature) -> None:
 
 
 def _ready(config: Config, feature: features.Feature) -> None:
-    execution._branch(config, feature)
+    _branch(config, feature)
     report_errors = trace.check(config, feature, "tasks").errors
     if report_errors:
         raise SindriError("The feature is not ready to repair:\n" + "\n".join(f"  - {item}" for item in report_errors))
+
+
+def _branch(config: Config, feature: features.Feature) -> None:
+    execution._branch(config, feature)
+    data = workunits.load_optional(feature)
+    pinned = ((data or {}).get("approval") or {}).get("branch")
+    current = git.current_branch(config.root)
+    if pinned and current and current != pinned:
+        raise SindriError(f"The current branch is {current}, not the approved branch {pinned}.",
+                          "Check out the approved branch, or pass the matching --feature.")
+
+
+def _workflow(config: Config, feature: features.Feature) -> None:
+    workflow_id = workflow_record.selected(config)
+    if not workflow_id:
+        return
+    from sindri.core import workflows
+    data = workflows.load(config, workflow_id)
+    if data.get("feature") == feature.id and data.get("strategy") != "odd" and not workflow_record.is_approved(data):
+        raise SindriError(f"{workflow_id} is not approved, or the approved scope changed.",
+                          "Ask the user, then run `sindri workflow approve`.")
 
 
 def _odd(config: Config) -> None:
@@ -263,8 +341,10 @@ def _finding_problems(data: dict[str, Any], item: dict[str, Any]) -> list[str]:
         return problems + [str(exc)]
     if item["requirement"] not in unit.get("requirements", []):
         problems.append(f"{item['requirement']} is not a requirement of {unit['id']}")
+    if item["acceptance"] not in unit.get("acceptance", []):
+        problems.append(f"acceptance is not an approved criterion of {unit['id']}")
     allowed = {entry["path"]: entry["action"] for entry in unit.get("files", [])}
-    allowed.update({path: "modify" for path in unit.get("tests", [])})
+    tests = set(unit.get("tests", []))
     if item["class"] == "in_scope":
         if unit.get("status") != "done":
             problems.append(f"{unit['id']} must already be done")
@@ -275,22 +355,56 @@ def _finding_problems(data: dict[str, Any], item: dict[str, Any]) -> list[str]:
             action = entry.get("action") if isinstance(entry, dict) else None
             if not isinstance(path, str) or relative_problem(path):
                 problems.append("each file needs a safe relative path")
-            elif path not in allowed:
+            elif path not in allowed and path not in tests:
                 problems.append(f"{path} is outside {unit['id']}")
             elif action not in ("create", "modify", "delete"):
                 problems.append(f"{path} needs an action")
+            elif not _action_allowed(allowed.get(path), path in tests, action):
+                problems.append(f"{path} action {action} does not match the approved action")
     return problems
+
+
+def _action_allowed(approved: Optional[str], is_test: bool, action: str) -> bool:
+    if is_test:
+        return action in ("create", "modify")
+    if approved == "create":
+        return action in ("create", "modify")
+    return action == approved
+
+
+def _action_check(config: Config, item: dict[str, Any]) -> None:
+    for entry in item.get("files", []):
+        target = safe_join(config.root, entry["path"])
+        exists = target.exists()
+        if entry["action"] == "delete" and exists:
+            raise SindriError(f"{entry['path']} should be deleted by {item['id']}.")
+        if entry["action"] in ("create", "modify") and not exists:
+            raise SindriError(f"{entry['path']} is missing after {item['id']}.")
 
 
 def _scope_check(config: Config, feature: features.Feature, item: dict[str, Any]) -> None:
     allowed = {entry["path"] for entry in item.get("files", [])}
-    baseline = set(execution._baseline(feature, item["id"]))
+    baseline = execution.baseline_record(feature, item["id"])
     prefix = feature.dir.relative_to(config.root).as_posix()
+    current = execution.path_state(config.root, execution._changed(config.root))
     for path in execution._changed(config.root):
-        if path in baseline or path in allowed or path.startswith(prefix):
+        if path in allowed or _inside(path, prefix):
+            continue
+        previous = baseline["state"].get(path)
+        if path in baseline["changed"] and previous and previous == current.get(path):
             continue
         raise SindriError(f"{path} is outside {item['id']}.",
                           "Keep the repair inside the approved files, or stop and ask.")
+    for path, previous in baseline["state"].items():
+        if path in allowed or _inside(path, prefix):
+            continue
+        if previous != execution.path_state(config.root, [path]).get(path):
+            raise SindriError(f"{path} is outside {item['id']}.",
+                              "Keep the repair inside the approved files, or stop and ask.")
+
+
+def _inside(path: str, prefix: str) -> bool:
+    return path == prefix or path.startswith(prefix + "/")
 
 
 def _fingerprint(config: Config, feature: features.Feature, item: dict[str, Any]) -> str:
@@ -303,12 +417,21 @@ def _fingerprint(config: Config, feature: features.Feature, item: dict[str, Any]
     return digest.hexdigest()
 
 
+def _match(store: dict[str, Any], finding: str) -> Optional[dict[str, Any]]:
+    found = [row for row in store["repairs"] if row.get("finding") == finding or row.get("id") == finding]
+    return found[-1] if found else None
+
+
 def _find(store: dict[str, Any], repair_id: str) -> dict[str, Any]:
     wanted = repair_id.upper()
-    for row in store["repairs"]:
-        if row["id"] == wanted or row["finding"] == wanted:
-            return row
-    raise SindriError(f"{repair_id} does not exist in {FILE}.")
+    matches = [row for row in store["repairs"] if row["id"] == wanted or row["finding"] == wanted]
+    if not matches:
+        raise SindriError(f"{repair_id} does not exist in {FILE}.")
+    for status in ("in_progress", "open", "blocked"):
+        for row in reversed(matches):
+            if row["status"] == status:
+                return row
+    return matches[-1]
 
 
 def _next_id(store: dict[str, Any]) -> str:

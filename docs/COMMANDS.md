@@ -115,11 +115,12 @@ disponible en el adaptador de Cursor. Los modos no se combinan.
 | Comando | Qué hace |
 |---|---|
 | `sindri fix record` | Guarda un hallazgo clasificado. Opciones: `--finding`, `--class`, `--wu`, `--requirement`, `--accept`, `--summary`, `--path` |
-| `sindri fix plan` | Plan de solo lectura. Opciones: id, `--resume`, `--json` |
+| `sindri fix plan` | Plan de solo lectura. Opciones: id, `--all`, `--resume`, `--json` |
 | `sindri fix start FX-001` | Empieza la reparación y marca review y validación como obsoletos |
 | `sindri fix verify FX-001` | Ejecuta los comandos y guarda la evidencia |
 | `sindri fix done FX-001` | Cierra la reparación si la evidencia sigue vigente |
 | `sindri fix fail FX-001` | Cuenta un ciclo fallido. Al llegar al tope, pausa |
+| `sindri fix defer F-009` | Cierra un hallazgo de alcance o no bloqueante sin repararlo |
 | `sindri fix status` | Lista las reparaciones |
 
 Un defecto del alcance aprobado no crea otra Work Unit ni pide aprobar de nuevo el mismo alcance.

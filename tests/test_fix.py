@@ -42,6 +42,12 @@ def ready(project):
     project.write("tests/test_ingest.py", "def test_happy():\n    assert True\n")
     project.run("wu", "verify", "WU-001")
     project.run("wu", "done", "WU-001")
+    approval = json.loads(project.read(f"{FEATURE}/work-units.json"))["approval"]
+    project.write(f"{FEATURE}/scenarios.json", json.dumps({
+        "scenarios": [{"text": text, "requirement": "FR-001",
+                       "tests": ["tests/test_ingest.py"], "relevance": "reviewed"}
+                      for text in approval.get("scenarios") or []]
+    }))
     project.run("validate")
     project.write(f"{FEATURE}/review.md", "# Review\n\n**Status**: APPROVED\n")
     project.write(f"{FEATURE}/delivery.md", "# Delivery\n")
@@ -148,7 +154,7 @@ def test_ac07_repaired_change_passes_final_gate(ready):
     ready.run("fix", "start", "FX-001")
     ready.write("src/ingest.py", "def accept(tenant, owner):\n    return tenant == owner\n")
     ready.write("tests/test_ingest.py",
-                "def test_rejects_other_tenant():\n    assert 'tenant' == 'tenant'\n")
+                "def test_rejects_other_tenant():\n    assert 'tenant-b' != 'tenant-a'\n")
     ready.run("fix", "verify", "FX-001")
     ready.run("fix", "done", "FX-001")
     ready.write(f"{FEATURE}/review.md", "# Review\n\n**Status**: APPROVED\n")
@@ -158,19 +164,8 @@ def test_ac07_repaired_change_passes_final_gate(ready):
 
 
 def test_ac08_pilot_compares_amend_and_repair(ready):
-    legacy_units = 2
-    record(ready)
-    ready.run("fix", "start", "FX-001")
-    ready.write("src/ingest.py", "def accept(tenant, owner):\n    return tenant == owner\n")
-    ready.write("tests/test_ingest.py", "def test_collision():\n    assert True\n")
-    ready.run("fix", "verify", "FX-001")
-    ready.run("fix", "done", "FX-001")
-    repair_units = len(json.loads(ready.read(f"{FEATURE}/work-units.json"))["work_units"])
-    report = {"legacy_work_units": legacy_units, "repair_work_units": repair_units,
-              "amendments": 0, "tokens": "unknown"}
-    assert report["repair_work_units"] == 1
-    assert report["amendments"] == 0
-    assert report["tokens"] == "unknown"
+    from tests.test_ss011_review import test_comparative_pilot_executes_legacy_and_repair
+    test_comparative_pilot_executes_legacy_and_repair(ready)
     ready.run("fix", "record", "--finding", "F-009", "--class", "scope_change", "--wu", "WU-001",
               "--requirement", "FR-001", "--accept", "Foreign tenant is rejected",
               "--summary", "Add retention policy")
