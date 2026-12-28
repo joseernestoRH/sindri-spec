@@ -35,6 +35,8 @@ queden iguales después de instalar, actualizar y desinstalar.
 - **Comandos**: si editas uno, Sindri deja de actualizarlo. Es mejor crear otro con nombre propio.
 - **Implementación**: `/sindri.implement` sigue haciendo una unidad. `--all` y `--resume` usan
   `sindri wu plan` y no aprueban el alcance. `--parallel` informa que no hay ejecución aislada.
+- **Reparación**: `/sindri.fix` corrige un defecto del alcance aprobado. La CLI comprueba rama,
+  digest, archivos y evidencia. La clase del hallazgo la decide el agente o una persona.
 
 ## Actualizar
 

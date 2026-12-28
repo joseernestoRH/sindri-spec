@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Optional
 
 from sindri.config.loader import Config
-from sindri.core import features, git, runner, trace, workunits
+from sindri.core import features, git, runner, scope, trace, workunits
 from sindri.core.paths import safe_join
 from sindri.core.workflows import record as workflow_record
 from sindri.errors import SindriError
@@ -96,10 +97,12 @@ def verify(config: Config, feature: features.Feature, unit_id: str, quiet: bool 
         raise SindriError("The Work Units are not approved, or changed after the approval.",
                           "Review them and run `sindri wu approve`.")
     unit = workunits.find(data, unit_id)
-    if unit.get("status") != "in_progress":
+    status = unit.get("status")
+    if status not in ("in_progress", "done"):
         raise SindriError(f"{unit['id']} is not in progress.",
                           "Start it with `sindri wu start` before verifying.")
-    _scope(config, feature, data, unit["id"])
+    if status == "in_progress":
+        _scope(config, feature, data, unit["id"])
     module = unit.get("module")
     steps = [step for name in runner.QUALITY_ORDER for step in runner.plan(config, name, module)]
     if config.get("quality.require_tests") and not unit.get("tests_waived") and not any(
@@ -113,10 +116,12 @@ def verify(config: Config, feature: features.Feature, unit_id: str, quiet: bool 
         print(f"$ {step.command}   ({step.label}, in {step.cwd})",
               file=sys.stderr if quiet else sys.stdout, flush=True)
         ran = runner.run(step)
-        results.append({"command": step.command, "module": step.module, "exit": ran.code})
+        results.append({"command": step.command, "module": step.module, "exit": ran.code, "name": step.name})
     passed = all(item["exit"] == 0 for item in results)
     record = {"id": unit["id"], "digest": workunits.digest(data), "fingerprint": fingerprint(config, feature, unit),
-              "passed": passed, "steps": results}
+              "revision": git.output(config.root, "rev-parse", "HEAD") or "none",
+              "passed": passed,
+              "steps": [{**item, "test": item["command"]} for item in results]}
     _write_evidence(feature, record)
     return record
 
@@ -124,8 +129,9 @@ def verify(config: Config, feature: features.Feature, unit_id: str, quiet: bool 
 def remember_baseline(config: Config, feature: features.Feature, unit_id: str) -> None:
     """Record the dirty paths that already existed when the unit started."""
     from sindri.core.paths import atomic_write
+    changed = _changed(config.root)
     atomic_write(_baseline_path(feature, unit_id),
-                 json.dumps({"changed": _changed(config.root)}, indent=2) + "\n")
+                 json.dumps({"changed": changed, "state": path_state(config.root, changed)}, indent=2) + "\n")
 
 
 def reconcile(feature: features.Feature) -> list[str]:
@@ -306,6 +312,10 @@ def _gates(config: Config, feature: features.Feature) -> None:
     if report.errors:
         raise SindriError("The feature is not ready to implement:\n" +
                           "\n".join(f"  - {item}" for item in report.errors))
+    data = workunits.load_optional(feature)
+    problem = scope.drift(feature, data) if data and workunits.is_approved(data) else None
+    if problem:
+        raise SindriError(problem, "Use /sindri.amend and approve the new scope.")
     workflow_id = workflow_record.selected(config)
     if not workflow_id:
         return
@@ -405,13 +415,41 @@ def _baseline_path(feature: features.Feature, unit_id: str) -> Path:
     return feature.path("evidence") / f"{unit_id}.baseline.json"
 
 
-def _baseline(feature: features.Feature, unit_id: str) -> list[str]:
+def path_state(root: Path, paths: list[str]) -> dict[str, dict[str, str]]:
+    return {path: _one_state(root, path) for path in paths}
+
+
+def _one_state(root: Path, path: str) -> dict[str, str]:
+    target = root / path
+    try:
+        if target.is_symlink():
+            resolved = target.resolve()
+            base = root.resolve()
+            if resolved != base and base not in resolved.parents:
+                return {"kind": "escape"}
+            digest = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else ""
+            return {"kind": "symlink", "target": os.readlink(target), "digest": digest}
+        if target.is_file():
+            return {"kind": "file", "digest": hashlib.sha256(target.read_bytes()).hexdigest()}
+        if target.is_dir():
+            return {"kind": "dir"}
+        return {"kind": "missing"}
+    except OSError:
+        return {"kind": "unreadable"}
+
+
+def baseline_record(feature: features.Feature, unit_id: str) -> dict[str, Any]:
     path = _baseline_path(feature, unit_id)
     if not path.is_file():
-        return []
-    record = _read_evidence(path)
-    changed = record.get("changed") if record else None
-    return [item for item in changed if isinstance(item, str)] if isinstance(changed, list) else []
+        return {"changed": [], "state": {}}
+    record = _read_evidence(path) or {}
+    changed = record.get("changed") if isinstance(record.get("changed"), list) else []
+    state = record.get("state") if isinstance(record.get("state"), dict) else {}
+    return {"changed": [item for item in changed if isinstance(item, str)], "state": state}
+
+
+def _baseline(feature: features.Feature, unit_id: str) -> list[str]:
+    return baseline_record(feature, unit_id)["changed"]
 
 
 def _write_evidence(feature: features.Feature, record: dict[str, Any]) -> None:

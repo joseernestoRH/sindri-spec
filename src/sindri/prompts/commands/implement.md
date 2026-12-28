@@ -11,7 +11,7 @@ The text after the command selects the mode. Modes are mutually exclusive.
 Reject an unknown mode or a combination of modes before changing files.
 
 1. Run `sindri wu plan --json` with the same mode. If the plan is not approved, show the units and ask. Never approve on your own.
-2. If the plan is complete, do not write code. Report the recorded validation status. Review and delivery stay separate.
+2. If the plan is complete, do not write code. Report the recorded validation status. An in-scope defect found later goes to `/sindri.fix`, not to a new Work Unit. Review and delivery stay separate.
 3. Take only the first selected unit. If it is already in progress, resume it. Do not start it again.
 4. Run `sindri wu show <id>` and, only when it is pending, `sindri wu start <id>`.
 5. Run `sindri context --file <a file of the unit>`. Read `spec.md` and `plan.md`.

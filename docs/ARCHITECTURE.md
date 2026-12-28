@@ -45,6 +45,11 @@ FR-001 (spec.md) → T001 (tasks.md) → WU-001 (work-units.json) → archivos �
 apunta a un identificador que no existe o si falta un archivo. Comprueba que el test exista y que la
 suite pase; que ese test demuestre el requisito se valora en la revisión.
 
+Una aprobación nueva guarda también la huella de requisitos, escenarios y archivos. Si esa huella
+cambia, la implementación y la reparación se detienen. `/sindri.fix` repara un defecto del alcance
+ya aprobado y deja review y validación obsoletos hasta nueva evidencia. La CLI no decide si un test
+demuestra el invariante.
+
 ## Elección de estrategia
 
 ```text

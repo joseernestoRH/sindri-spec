@@ -26,9 +26,22 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   el orden sin modificar archivos. `sindri wu verify` guarda el resultado real de los comandos.
 - `--parallel` informa olas compatibles y declara que la ejecución paralela no está disponible.
 - Al empezar una Work Unit se registra el árbol sucio previo, para distinguir cambios fuera de alcance.
+- `/sindri.fix` repara un defecto del alcance aprobado sin crear otra Work Unit. Una aprobación nueva
+  congela requisitos, escenarios y archivos. Tras dos ciclos fallidos, la reparación se pausa.
 
 ### Fixed
 
+- La reparación exige la aprobación del workflow, la rama aprobada, la acción de archivo y el
+  criterio de aceptación ya aprobados. El alcance fuera de esos archivos se vuelve a comprobar al
+  verificar y al cerrar.
+- Una aprobación nueva congela el contrato de alcance, incluidas exclusiones, definición de
+  terminado, política y contratos. El estado y la evidencia no cambian esa instantánea.
+- La entrega exige evidencia vigente, el comando de prueba actual y un mapa de escenarios con
+  revisión de relevancia. Una unidad ya terminada se puede revalidar sin cambiar la aprobación.
+- Un hallazgo que reaparece conserva su historial y sus ciclos. Un cambio de alcance sin disponer
+  bloquea la entrega. `sindri fix plan` acepta `--all` y un hallazgo todavía no registrado.
+- La entrega compara el comando de prueba del módulo de cada Work Unit. Un escenario omitido,
+  fallido o sin evidencia vigente bloquea. Una recurrencia tras cerrar la reparación consume un ciclo.
 - `adaptive.workflow` ya no sustituye la estrategia decidida. Un preset de Factory configurado no
   impide ODD cuando la política lo permite.
 - El escalamiento de ODD a SDD vuelve a continuar en la feature existente, con el preset
