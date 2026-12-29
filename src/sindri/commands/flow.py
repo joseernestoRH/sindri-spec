@@ -220,6 +220,16 @@ def fix(args: argparse.Namespace) -> int:
         report = repair.plan(config, feature, args.id, args.resume, getattr(args, "all", False))
         _emit(args, report, f"Selected: {', '.join(report['selected']) or 'none'}\nReason: {report['reason']}")
         return 1 if report["paused"] or not report["approved"] else 0
+    if args.action == "verify" and args.all:
+        if args.id:
+            raise SindriError("Use a repair id or --all with `sindri fix verify`, not both.")
+        report = repair.verify_all(config, feature, quiet=args.json)
+        lines = [f"{row['id']}: checks {'PASSED' if row['passed'] else 'FAILED'}"
+                 + (f" ({row['problem']})" if row.get("problem") else "") for row in report["refreshed"]]
+        lines.append(f"Refreshed {len(report['refreshed'])} with {len(report['executions'])} execution(s)."
+                     if lines else "No completed evidence needs a refresh.")
+        _emit(args, report, "\n".join(lines))
+        return 0 if report["passed"] else 1
     if args.action in ("start", "verify", "done", "fail", "defer") and not args.id:
         raise SindriError(f"`sindri fix {args.action}` needs a repair or finding id.")
     if args.action == "start":
@@ -228,7 +238,8 @@ def fix(args: argparse.Namespace) -> int:
         return 0
     if args.action == "verify":
         record_ = repair.verify(config, feature, args.id, quiet=getattr(args, "json", False))
-        _emit(args, record_, f"{record_['id']}: checks {'PASSED' if record_['passed'] else 'FAILED'}")
+        _emit(args, record_, f"{record_['id']}: checks {'PASSED' if record_['passed'] else 'FAILED'}"
+              + (f" ({record_['problem']})" if record_.get("problem") else ""))
         return 0 if record_["passed"] else 1
     if args.action == "done":
         item = repair.done(config, feature, args.id)
@@ -239,7 +250,7 @@ def fix(args: argparse.Namespace) -> int:
         print(f"{item['id']}: {item['status']} ({item['cycles']} cycles)")
         return 1 if item["status"] == "blocked" else 0
     if args.action == "defer":
-        item = repair.defer(config, feature, args.id)
+        item = repair.defer(config, feature, args.id, args.wu, args.summary)
         print(f"{item['id']}: {item['status']}")
         return 0
     store = repair.load_optional(feature)

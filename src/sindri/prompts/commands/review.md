@@ -15,6 +15,8 @@ Act as a reviewer who did not write the code. Do not change source files during 
    is not proof that the acceptance criterion is asserted. Report only what you verified.
    Record deferred findings and human decisions. Do not approve while a blocker remains.
    A security finding or missing required evidence cannot be dismissed.
+   Reuse the id of a resolved finding only when the defect is confirmed again. Evidence made stale
+   by a later authorized change needs `sindri fix verify --all`, not a reopened finding.
 6. Set the status line, exactly in this format:
    - `**Status**: APPROVED`: no critical or major findings.
    - `**Status**: NEEDS_REVISION`: something must change and the design is valid.

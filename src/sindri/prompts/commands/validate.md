@@ -10,7 +10,9 @@
 4. If something fails, find the cause with `.sindri/guides/debugging.md`. If the defect is inside
    an approved requirement, use `/sindri.fix`. If it needs a new requirement or file, report it.
    Then validate again. A test that passes without asserting the acceptance criterion is a finding.
-5. If a command is missing from `sindri.yaml`, propose it to the user. Do not work around it.
+5. If completed repairs or Work Units have stale evidence after a later authorized change, run
+   `sindri fix verify --all` once on the stable tree. Stale evidence alone is not a recurring defect.
+6. If a command is missing from `sindri.yaml`, propose it to the user. Do not work around it.
 
 Finish with: the real result of each command, requirements without convincing evidence, checks the
 user must do by hand, and the next step (`/sindri.review`).
