@@ -35,4 +35,6 @@ En Windows, usa `.venv\Scripts\` en lugar de `.venv/bin/`.
 - Un cambio por PR, con sus tests y su documentación.
 - Commits con [Conventional Commits](https://www.conventionalcommits.org).
 - Agrega una línea en `CHANGELOG.md`, bajo `[Unreleased]`.
+- `.github/workflows/ci.yml` instala las dependencias de desarrollo y ejecuta pytest con Python 3.9
+  en cada PR y en cada push a `main`.
 - No incluyas secretos, datos reales ni rutas de tu equipo.

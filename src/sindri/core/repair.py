@@ -3,12 +3,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import sys
+import uuid
+from pathlib import Path
 from typing import Any, Optional
 
+from sindri.config import loader
 from sindri.config.loader import Config
 from sindri.core import execution, features, git, runner, scope, trace, workunits
-from sindri.core.paths import atomic_write, relative_problem, safe_join
+from sindri.core.paths import CONFIG_NAME, STATE_DIR, atomic_write, relative_problem, safe_join
+from sindri.core.workflows import observe
 from sindri.core.workflows import record as workflow_record
 from sindri.errors import SindriError
 
@@ -141,10 +147,14 @@ def start(config: Config, feature: features.Feature, repair_id: str) -> dict[str
 
 
 def verify(config: Config, feature: features.Feature, repair_id: str, quiet: bool = False) -> dict[str, Any]:
-    import sys
     _guard(config, feature)
     store = load_optional(feature)
     item = _find(store, repair_id)
+    if _refreshable(item):
+        _settled(store)
+        data = workunits.load(feature)
+        target = _repair_target(config, data, item)
+        return _refresh(config, feature, data, store, target, _Runs(config, feature, data, quiet))
     if item["status"] != "in_progress":
         raise SindriError(f"{item['id']} is not in progress.")
     _scope_check(config, feature, item)
@@ -180,6 +190,217 @@ def verify(config: Config, feature: features.Feature, repair_id: str, quiet: boo
     return record_
 
 
+def verify_all(config: Config, feature: features.Feature, quiet: bool = False) -> dict[str, Any]:
+    """Refresh every completed repair and Work Unit whose evidence is no longer valid."""
+    _guard(config, feature)
+    store = load_optional(feature)
+    _settled(store)
+    data = workunits.load(feature)
+    targets = []
+    for item in store["repairs"]:
+        if _refreshable(item) and (evidence_problem(config, feature, item) or _commands_changed(
+                config, feature, item["id"], workunits.find(data, item["wu"]))):
+            targets.append(_repair_target(config, data, item))
+    covered = {target["unit"]["id"] for target in targets}
+    if "contract" in data["approval"]:
+        for unit in data["work_units"]:
+            if unit.get("status") != "done" or unit["id"] in covered:
+                continue
+            if _unit_problem(config, feature, data, unit):
+                targets.append(_unit_target(config, unit))
+    runs = _Runs(config, feature, data, quiet, uuid.uuid4().hex[:12])
+    refreshed = [_refresh(config, feature, data, store, target, runs) for target in targets]
+    for target, row in zip(targets, refreshed):
+        if row["passed"] and _current(config, feature, target) != (row["fingerprint"], target["unit_print"]):
+            _store_refresh(feature, data, target, row, "The approved files changed during the batch.")
+            if target["item"]:
+                target["item"]["history"][-1]["passed"] = False
+                _save(feature, store)
+    return {"feature": feature.id, "batch": runs.batch, "passed": all(row["passed"] for row in refreshed),
+            "executions": runs.executions, "refreshed": refreshed}
+
+
+def _refreshable(item: dict[str, Any]) -> bool:
+    return item.get("class") == "in_scope" and item.get("status") == "done"
+
+
+def _settled(store: dict[str, Any]) -> None:
+    for row in store["repairs"]:
+        if row.get("status") == "in_progress":
+            raise SindriError(f"{row['id']} is in progress; refresh evidence once the tree is stable.",
+                              "Finish it with `sindri fix plan --resume`.")
+
+
+def _steps(config: Config, unit: dict[str, Any]) -> list[runner.Step]:
+    return [step for name in runner.QUALITY_ORDER for step in runner.plan(config, name, unit.get("module"))]
+
+
+def _repair_target(config: Config, data: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+    """Gates of a refresh. The baseline taken when the repair started no longer applies."""
+    problems = _finding_problems(data, _normalize(item))
+    if problems:
+        raise SindriError(f"{item['id']} cannot be refreshed:\n" + "\n".join(f"  - {p}" for p in problems))
+    _action_check(config, item)
+    unit = workunits.find(data, item["wu"])
+    steps = _steps(config, unit)
+    if not any(step.name == "test" for step in steps):
+        raise SindriError("A test command is required, but none is defined.", "Add commands.test to sindri.yaml.")
+    return {"item": item, "unit": unit, "steps": steps}
+
+
+def _unit_target(config: Config, unit: dict[str, Any]) -> dict[str, Any]:
+    steps = _steps(config, unit)
+    if not unit.get("tests_waived"):
+        if config.get("quality.require_tests") and not any(step.name == "test" for step in steps):
+            raise SindriError("A test command is required, but none is defined.",
+                              "Add commands.test to sindri.yaml.")
+        if not steps:
+            raise SindriError(f"{unit['id']} has no configured check to run.")
+    return {"item": None, "unit": unit, "steps": steps}
+
+
+def _commands_changed(config: Config, feature: features.Feature, name: str, unit: dict[str, Any]) -> bool:
+    record_ = execution._read_evidence(feature.path("evidence") / f"{name}.json") or {}
+    recorded = [row for row in record_.get("steps") or [] if isinstance(row, dict)]
+    steps = _steps(config, unit)
+    if recorded and not all(row.get("name") for row in recorded):
+        seen = {(row.get("module"), row.get("command")) for row in recorded}
+        return any((step.module, step.command) not in seen for step in steps if step.name == "test")
+    return ([(row.get("module"), row.get("name"), row.get("command")) for row in recorded]
+            != [(step.module, step.name, step.command) for step in steps])
+
+
+def _unit_problem(config: Config, feature: features.Feature, data: dict[str, Any],
+                  unit: dict[str, Any]) -> Optional[str]:
+    if not (feature.path("evidence") / f"{unit['id']}.json").is_file():
+        return f"{unit['id']} has no verification evidence."
+    problem = execution.evidence_problem(config, feature, data, unit)
+    if not problem and _commands_changed(config, feature, unit["id"], unit):
+        return f"{unit['id']} evidence does not match the current commands."
+    return problem
+
+
+def _config_state(config: Config) -> str:
+    return json.dumps([config.data, [[m.name, m.path, m.data] for m in config.modules]], sort_keys=True,
+                      default=str)
+
+
+class _Runs:
+    """Executions of one invocation. A result is shared only on the same unchanged snapshot."""
+
+    def __init__(self, config: Config, feature: features.Feature, data: dict[str, Any], quiet: bool,
+                 batch: Optional[str] = None):
+        self.config, self.feature, self.quiet, self.batch = config, feature, quiet, batch
+        self.approved = {path for unit in data["work_units"] for path in execution._paths(unit)}
+        self.cache: dict[tuple, tuple[str, int, int]] = {}
+        self.executions: list[dict[str, Any]] = []
+
+    def run(self, steps: list[runner.Step]) -> list[dict[str, Any]]:
+        stream = sys.stderr if self.quiet else sys.stdout
+        results, seen = [], {}
+        for step in steps:
+            row = {"command": step.command, "module": step.module, "name": step.name, "test": step.command}
+            key = (step.name, step.module, step.command, str(step.cwd))
+            seen[key] = seen.get(key, 0) + 1
+            key += (seen[key],)
+            before = self._snapshot() if self.batch else None
+            cached = self.cache.get(key)
+            if cached and cached[0] == before:
+                _, number, code = cached
+                print(f"= {step.command}   ({step.label}, reused from execution {number})", file=stream, flush=True)
+                results.append({**row, "exit": code, "execution": number, "shared": True})
+                continue
+            print(f"$ {step.command}   ({step.label}, in {step.cwd})", file=stream, flush=True)
+            try:
+                code = runner.run(step).code
+            except SindriError as exc:
+                code, row["error"] = 127, str(exc)
+            number = len(self.executions) + 1
+            self.executions.append({"execution": number, **row, "cwd": str(step.cwd), "exit": code})
+            if self.batch:
+                row.update(execution=number, shared=False)
+                if self._snapshot() == before:
+                    self.cache[key] = (before, number, code)
+                else:
+                    self.cache.clear()
+            results.append({**row, "exit": code})
+        return results
+
+    def _snapshot(self) -> str:
+        root = self.config.root
+        prefix = self.feature.dir.relative_to(root).as_posix()
+        try:
+            listed = git.output(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+        except UnicodeDecodeError:
+            listed = None
+        if not listed:
+            paths = set()
+            for folder, dirs, files in os.walk(root):
+                dirs[:] = [name for name in dirs if name not in observe.SKIP_DIRS]
+                paths.update(Path(folder, name).relative_to(root).as_posix() for name in files)
+                paths.update(Path(folder, name).relative_to(root).as_posix()
+                             for name in dirs if Path(folder, name).is_symlink())
+        else:
+            paths = {path for path in listed.split("\0") if path}
+        paths = {path for path in paths if path != f"{prefix}/{FILE}" and not _inside(path, f"{prefix}/evidence")}
+        paths |= self.approved | {CONFIG_NAME, f"{prefix}/spec.md", f"{prefix}/plan.md",
+                                  f"{prefix}/{workunits.FILE}"}
+        for folder in (f"{prefix}/contracts", f"{STATE_DIR}/profiles"):
+            if (root / folder).is_dir():
+                paths.update(p.relative_to(root).as_posix() for p in (root / folder).rglob("*") if p.is_file())
+        state = [git.output(root, "rev-parse", "HEAD"), execution.path_state(root, sorted(paths))]
+        return hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+
+
+def _current(config: Config, feature: features.Feature, target: dict[str, Any]) -> tuple[str, str]:
+    unit_print = execution.fingerprint(config, feature, target["unit"])
+    item = target["item"]
+    return (_fingerprint(config, feature, item) if item else unit_print), unit_print
+
+
+def _refresh(config: Config, feature: features.Feature, data: dict[str, Any], store: dict[str, Any],
+             target: dict[str, Any], runs: _Runs) -> dict[str, Any]:
+    item, unit = target["item"], target["unit"]
+    before, target["unit_print"] = _current(config, feature, target)
+    results = runs.run(target["steps"])
+    revision = git.output(config.root, "rev-parse", "HEAD") or "none"
+    row: dict[str, Any] = ({"id": item["id"], "finding": item["finding"], "wu": item["wu"]} if item
+                           else {"id": unit["id"], "digest": workunits.digest(data)})
+    row.update(fingerprint=before, revision=revision, steps=results, refreshed=True,
+               passed=all(step["exit"] == 0 for step in results))
+    if runs.batch:
+        row["batch"] = runs.batch
+    problem = next((step["error"] for step in results if step.get("error")), None)
+    try:
+        if _config_state(loader.load(config.root)) != _config_state(config):
+            problem = "The configuration changed during verification."
+        else:
+            _guard(config, feature)
+            if _current(config, feature, target) != (before, target["unit_print"]):
+                problem = "The approved files changed during verification."
+    except SindriError as exc:
+        problem = f"The approved state changed during verification: {exc}"
+    _store_refresh(feature, data, target, row, problem)
+    if item:
+        item.setdefault("history", []).append(
+            {"event": "refreshed", "passed": row["passed"], "fingerprint": before, "revision": revision.strip()})
+        _save(feature, store)
+    return row
+
+
+def _store_refresh(feature: features.Feature, data: dict[str, Any], target: dict[str, Any],
+                   row: dict[str, Any], problem: Optional[str]) -> None:
+    if problem:
+        row.update(passed=False, problem=problem)
+    folder = feature.path("evidence")
+    atomic_write(folder / f"{row['id']}.json", json.dumps(row, indent=2) + "\n")
+    if target["item"]:
+        linked = {"id": target["unit"]["id"], "digest": workunits.digest(data),
+                  **{k: v for k, v in row.items() if k not in ("id", "finding", "wu")},
+                  "fingerprint": target["unit_print"], "source": row["id"]}
+        atomic_write(folder / f"{linked['id']}.json", json.dumps(linked, indent=2) + "\n")
+
+
 def done(config: Config, feature: features.Feature, repair_id: str) -> dict[str, Any]:
     _guard(config, feature)
     store = load_optional(feature)
@@ -213,15 +434,31 @@ def fail(config: Config, feature: features.Feature, repair_id: str) -> dict[str,
     return item
 
 
-def defer(config: Config, feature: features.Feature, repair_id: str) -> dict[str, Any]:
+def defer(config: Config, feature: features.Feature, repair_id: str, resolved_by: Optional[str] = None,
+          summary: Optional[str] = None) -> dict[str, Any]:
     _ready(config, feature)
     store = load_optional(feature)
     item = _find(store, repair_id)
     if item["class"] == "in_scope":
         raise SindriError(f"{item['id']} is in scope and cannot be deferred.",
                           "Repair it, or record a scope change and use /sindri.amend.")
+    event: dict[str, Any] = {"event": "deferred"}
+    if resolved_by:
+        if item["class"] != "scope_change":
+            raise SindriError(f"{item['id']} is {item['class']}; only a scope_change links an amendment.")
+        if not (summary or "").strip():
+            raise SindriError("Linking an amendment needs --summary.")
+        _guard(config, feature)
+        data = workunits.load(feature)
+        unit = workunits.find(data, resolved_by)
+        problem = (f"{unit['id']} is not done." if unit.get("status") != "done"
+                   else _unit_problem(config, feature, data, unit))
+        if problem:
+            raise SindriError(problem, "Finish and verify the approved amendment first.")
+        event.update(resolved_by=unit["id"], summary=summary.strip(), digest=data["approval"]["digest"],
+                     contract=data["approval"].get("contract"))
     item["status"] = "deferred"
-    item.setdefault("history", []).append({"event": "deferred"})
+    item.setdefault("history", []).append(event)
     _save(feature, store)
     return item
 
@@ -264,7 +501,8 @@ def delivery_problems(config: Config, feature: features.Feature) -> list[str]:
         if item.get("status") == "done":
             problem = evidence_problem(config, feature, item)
             if problem:
-                problems.append(problem)
+                problems.append(f"{problem} Run `sindri fix verify {item['id']}` to refresh it."
+                                if _refreshable(item) else problem)
     return problems
 
 

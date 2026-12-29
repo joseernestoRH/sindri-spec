@@ -117,14 +117,51 @@ disponible en el adaptador de Cursor. Los modos no se combinan.
 | `sindri fix record` | Guarda un hallazgo clasificado. Opciones: `--finding`, `--class`, `--wu`, `--requirement`, `--accept`, `--summary`, `--path` |
 | `sindri fix plan` | Plan de solo lectura. Opciones: id, `--all`, `--resume`, `--json` |
 | `sindri fix start FX-001` | Empieza la reparación y marca review y validación como obsoletos |
-| `sindri fix verify FX-001` | Ejecuta los comandos y guarda la evidencia |
+| `sindri fix verify FX-001` | Ejecuta los comandos y guarda la evidencia. Si la reparación ya terminó, renueva su evidencia |
+| `sindri fix verify --all` | Renueva en una sola ejecución la evidencia obsoleta de reparaciones y Work Units terminadas |
 | `sindri fix done FX-001` | Cierra la reparación si la evidencia sigue vigente |
 | `sindri fix fail FX-001` | Cuenta un ciclo fallido. Al llegar al tope, pausa |
-| `sindri fix defer F-009` | Cierra un hallazgo de alcance o no bloqueante sin repararlo |
+| `sindri fix defer F-009` | Cierra un hallazgo de alcance o no bloqueante sin repararlo. Opciones: `--wu`, `--summary` |
 | `sindri fix status` | Lista las reparaciones |
 
 Un defecto del alcance aprobado no crea otra Work Unit ni pide aprobar de nuevo el mismo alcance.
 Un cambio de alcance sigue en `/sindri.amend`. ODD no usa esta reparación.
+
+#### Renovar evidencia de trabajo terminado
+
+Un cambio autorizado posterior sobre el mismo archivo deja obsoleta la evidencia anterior, pero no
+reabre un hallazgo resuelto. `sindri fix verify FX-001` vuelve a ejecutar los comandos sobre el
+código actual:
+
+- La reparación sigue en `done`, con el mismo id, historial y número de ciclos. Se agrega un evento
+  `refreshed` al historial.
+- Se exigen la aprobación, la rama, el workflow, el contrato y las acciones de archivo vigentes, y
+  un comando `test`. El árbol sucio registrado al empezar la reparación ya no se aplica.
+- No edita código ni aprueba la revisión. Espera a que no haya otra reparación en curso.
+- Si un comando falla, no arranca o altera los archivos aprobados, la evidencia queda fallida y
+  bloquea la entrega, sin consumir ciclos.
+
+`sindri fix verify --all` renueva las reparaciones terminadas y, en aprobaciones con contrato, las
+Work Units terminadas cuya evidencia falta, falló, quedó obsoleta o usó otros comandos. Un mismo
+comando, módulo y directorio se ejecuta una vez por invocación mientras el árbol no cambie, y cada
+evidencia enlaza esa ejecución con `batch` y `execution`. Nada se reutiliza entre invocaciones.
+
+Mientras corriges, ejecuta la regresión puntual de cada arreglo. Renueva la evidencia y ejecuta la
+suite completa una vez, con el árbol estable. Registrar de nuevo un hallazgo cerrado sigue contando
+como recurrencia y consume un ciclo.
+
+#### Cerrar un cambio de alcance
+
+Cuando la enmienda aprobada está implementada y verificada, ciérralo con
+`sindri fix defer F-009 --wu WU-002 --summary "Resuelto por la enmienda"`. El historial guarda la
+Work Unit, el motivo y el contrato aprobado. Sin `--wu`, el cierre no deja ese enlace. Ninguna de
+las dos formas omite la evidencia exigida para entregar.
+
+#### Actualizar
+
+Reinstala la CLI y ejecuta `sindri update` en cada proyecto, como indica
+[Actualizar una instalación](../README.md#actualizar-una-instalación). Las reparaciones, la
+evidencia y las aprobaciones existentes se conservan.
 
 ### Verificación
 

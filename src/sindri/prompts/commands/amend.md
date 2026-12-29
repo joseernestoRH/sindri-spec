@@ -26,6 +26,8 @@ Do not create a task or a Work Unit for that defect.
 5. Run `sindri wu validate` and `sindri check --stage tasks`.
 6. Show the new and modified units and ask for approval. Only after an explicit yes, run
    `sindri wu approve`.
+7. If the change answers a recorded `scope_change` finding, name it. After the new unit is done and
+   verified, it is closed with `sindri fix defer <id> --wu <WU> --summary "<what resolved it>"`.
 
 Finish with: files changed, decisions, tasks added, modified, removed and preserved, open questions,
 and the next step (`/sindri.implement`).

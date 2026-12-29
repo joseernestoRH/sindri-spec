@@ -139,7 +139,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", choices=["record", "plan", "start", "verify", "done", "fail", "defer", "status"])
     p.add_argument("id", nargs="?")
     p.add_argument("--resume", action="store_true", help="plan recovery of an interrupted repair")
-    p.add_argument("--all", action="store_true", help="plan every open repair")
+    p.add_argument("--all", action="store_true", help="plan every open repair, or refresh all stale completed evidence")
     p.add_argument("--finding", help="finding id, for example F-001")
     p.add_argument("--class", dest="finding_class", choices=["in_scope", "scope_change", "non_blocking"])
     p.add_argument("--wu", help="existing Work Unit id")

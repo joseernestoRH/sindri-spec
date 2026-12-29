@@ -31,6 +31,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Fixed
 
+- `sindri fix verify` renueva la evidencia de una reparación terminada sin reabrirla ni consumir
+  ciclos. `sindri fix verify --all` lo hace en lote y ejecuta una sola vez las comprobaciones
+  idénticas sobre el mismo árbol.
+- `sindri fix defer --wu WU-002 --summary "..."` enlaza un cambio de alcance con la enmienda que lo
+  resolvió.
+- Integración continua mínima con pytest en GitHub Actions.
+
 - La reparación exige la aprobación del workflow, la rama aprobada, la acción de archivo y el
   criterio de aceptación ya aprobados. El alcance fuera de esos archivos se vuelve a comprobar al
   verificar y al cerrar.
